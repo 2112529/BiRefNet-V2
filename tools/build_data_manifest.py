@@ -3,9 +3,11 @@
 
 Layout scanned: <root>/<task_dir>/<dataset>/{im,gt}/. Every image in im/ (same
 extension filter as dataset.py) is paired with the unique file of the same stem
-in gt/ (any extension). Width/height come from the image header only (PIL lazy
-open, no decoding); gt_mode is the PIL mode of the GT header. Datasets without
-an im/ folder are skipped and printed.
+in gt/ (any extension). Width/height are the size dataset.py trains on: the
+image header (PIL lazy open, no decoding), except that an image whose header
+carries a 90-degree EXIF orientation is decoded once with cv2.imread, the
+reader of dataset.py, which applies that orientation. gt_mode is the PIL mode
+of the GT header. Datasets without an im/ folder are skipped and printed.
 
 Outputs (paths relative to <root>, rows sorted by im_rel, no timestamps inside):
   manifest.csv         task_dir,dataset,im_rel,gt_rel,width,height,short_side,long_side,gt_mode,im_bytes
@@ -28,6 +30,7 @@ from collections import Counter, defaultdict
 from multiprocessing.pool import ThreadPool
 from pathlib import Path
 
+import cv2
 from PIL import Image
 from tqdm import tqdm
 
@@ -84,6 +87,10 @@ def probe_pair(root, pair):
     try:
         with Image.open(im_path) as im:
             width, height = im.size
+            exif = Image.Exif()
+            exif.load(im.info.get('exif'))      # header bytes only: getexif() would decode a PNG that has none
+        if exif.get(0x0112) in (5, 6, 7, 8):    # 90-degree orientation: record what cv2.imread returns
+            height, width = cv2.imread(im_path).shape[:2]
     except Exception as e:
         return None, (task_dir, dataset, im_rel, f'im_unreadable:{type(e).__name__}')
     try:

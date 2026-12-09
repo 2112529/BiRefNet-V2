@@ -483,8 +483,8 @@ BiRefNet-V2/
 ├── losses/         # pixel losses (BCE, IoU, SSIM, ...)
 ├── utils/          # image I/O, augmentation, checkpoint helpers
 ├── scripts/        # train / infer / eval shell entries
-├── tools/          # checkpoint selection, efficiency and max-resolution benchmarks, paper plots, data-list builders
-├── tutorials/      # batch inference on folders, file lists and videos (script + notebook)
+├── tools/          # checkpoint selection, efficiency and max-resolution benchmarks, paper plots, data-list builders, ONNX export (onnx_export/)
+├── tutorials/      # batch inference on folders, file lists and videos (script + notebook); ONNX, float16 and quantized models (notebook)
 ├── docs/           # documents, e.g. DATASETS.md
 ├── train.py  inference.py  eval.py  metrics.py  dataset.py
 └── LICENSE

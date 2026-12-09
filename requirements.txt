@@ -19,3 +19,11 @@ matplotlib
 
 huggingface-hub
 accelerate
+
+# tools/onnx_export/: ONNX export, float16 and quantized files
+onnx
+onnxscript  # torch.onnx.export(dynamo=True)
+onnxslim
+onnxconverter-common  # float16 conversion
+onnxruntime-gpu  # or onnxruntime on a machine without an NVIDIA GPU
+transformers  # loads the models of Hugging Face

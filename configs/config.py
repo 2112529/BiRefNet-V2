@@ -60,6 +60,11 @@ class Config:
                     "dynamic_size requires rand_seed "
                     "(every rank derives the size of each step from it)."
                 )
+            if self.dynamic_size['sample_pairing'] is not None and self.train_list is None:
+                raise ValueError(
+                    "dynamic_size['sample_pairing'] requires train_list with im_w / im_h columns "
+                    "(tools/build_data_lists.py --with-size): the native image sizes are read from it."
+                )
 
 
 config = Config()

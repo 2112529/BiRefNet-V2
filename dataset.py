@@ -22,6 +22,7 @@ class MyData(data.Dataset):
         self.data_size = data_size
         self.load_all = config.load_all
         self.load_all_with_parallel = config.load_all_with_parallel
+        self.image_sizes_wh = None      # native (W, H) per image; only a 4-column list_file provides it
         valid_extensions = ('.png', '.jpg', '.jpeg', '.PNG', '.JPG', '.JPEG')
 
         self.transform_image = transforms.Compose([
@@ -47,9 +48,14 @@ class MyData(data.Dataset):
                     print('Not exists:', p_gt)
         else:
             with open(list_file, encoding='utf-8') as f:
-                pairs = [line.rstrip('\n').split('\t') for line in f if line.strip() and not line.startswith('#')]
-            self.image_paths = [os.path.join(config.data_root_dir, im_rel) for im_rel, _ in pairs]
-            self.label_paths = [os.path.join(config.data_root_dir, gt_rel) for _, gt_rel in pairs]
+                rows = [line.rstrip('\n').split('\t') for line in f if line.strip() and not line.startswith('#')]
+            num_columns = len(rows[0])
+            if num_columns not in (2, 4) or any(len(row) != num_columns for row in rows):
+                raise ValueError(f"{list_file}: every row needs the same 2 (im_rel, gt_rel) or 4 (+ im_w, im_h) columns")
+            self.image_paths = [os.path.join(config.data_root_dir, row[0]) for row in rows]
+            self.label_paths = [os.path.join(config.data_root_dir, row[1]) for row in rows]
+            if num_columns == 4:
+                self.image_sizes_wh = [(int(row[2]), int(row[3])) for row in rows]
 
         if len(self.label_paths) != len(self.image_paths):
             set_image_paths = {os.path.splitext(p.split(os.sep)[-1])[0] for p in self.image_paths}

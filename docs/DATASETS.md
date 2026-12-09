@@ -195,7 +195,7 @@ Each model follows the standard protocol of its task. The names in the last two 
 
 ## 5. Licensing
 
-+ **Code**: MIT License.
++ **Code, models and weights**: MIT License.
 + **Backbone**: the checkpoints contain DINOv3 weights, which are distributed under the DINOv3 License.
 + **Datasets**: every dataset keeps the terms set by its own authors, and these terms differ: some datasets allow commercial use, several are released for non-commercial research only, and some state no terms at all. Please obtain each dataset from its official page and read its terms there. What the authors of each dataset state is listed in the column `License of the data` of the two pool tables in [Section 2.1](#21-training-pool) and of the last table of [Section 3](#3-benchmark-models).
 

@@ -31,5 +31,5 @@ class ConfigTask:
             'PolypSeg': 'TR-PolypSeg',
         }[self.task]
         # Training pairs from a list file (None = list each training_set dataset's im/ folder):
-        # UTF-8, '#' lines are comments, one "im_rel<TAB>gt_rel" per line, both relative to data_root_dir.
+        # UTF-8, '#' lines are comments, one "im_rel<TAB>gt_rel[<TAB>im_w<TAB>im_h]" per line, paths relative to data_root_dir.
         self.train_list = None

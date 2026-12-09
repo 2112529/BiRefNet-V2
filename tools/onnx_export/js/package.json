@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Checks of the BiRefNet-V2 ONNX models in JavaScript: transformers.js in Node and onnxruntime-web (WebAssembly)",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}

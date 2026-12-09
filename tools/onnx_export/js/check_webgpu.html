@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BiRefNet-V2 ONNX in the browser</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 2em; max-width: 72em; }
+  label { margin-right: 1.2em; }
+  table { border-collapse: collapse; margin: 1em 0; }
+  td, th { border: 1px solid #bbb; padding: 0.2em 0.6em; text-align: right; }
+  th, td:nth-child(-n+3) { text-align: left; }
+  figure { display: inline-block; margin: 0 1em 1em 0; }
+  img { max-width: 24em; border: 1px solid #bbb; }
+</style>
+</head>
+<body>
+<h1>BiRefNet-V2 ONNX in the browser</h1>
+<p>Runs a file of <code>onnx/</code> with Transformers.js on WebGPU or WebAssembly, twice (the first run includes the
+compilation of the GPU shaders), and compares its mask at 0.5 with the mask of the first run of the same model on the
+same image: run <code>fp32</code> first, it is then the reference of the later runs. For the DIS5K, COD and HRSOD
+models, run it on <code>webgpu</code>: their <code>fp32</code> and <code>fp16</code> files do not fit in WebAssembly
+(4 GB at most).</p>
+<p id="gpu">Checking WebGPU...</p>
+<p>
+  <label>Model <input id="model" size="30" value="BiRefNet-V2_lite-DIS5K"></label>
+  <label><input type="checkbox" id="local" checked> from <code>./models/&lt;model&gt;/</code>, else from the Hub
+    (<code>ZhengPeng7/&lt;model&gt;</code>)</label>
+</p>
+<p>
+  <label>dtype <select id="dtype"></select></label>
+  <label>device <select id="device"><option>webgpu</option><option>wasm</option></select></label>
+  <label>Image <input type="file" id="image" accept="image/*"></label>
+  <button id="run">Run</button>
+</p>
+<p id="status"></p>
+<table id="runs">
+  <tr><th>Model</th><th>dtype</th><th>device</th><th>Load, s</th><th>First run, ms</th><th>Second run, ms</th>
+    <th>Finite</th><th>Mask IoU with the reference</th></tr>
+</table>
+<div id="maps"></div>
+<script type="module">
+import { env, AutoModel, AutoProcessor, RawImage } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+const $ = (id) => document.getElementById(id);
+// The released files; add 'q4', 'bnb4', 'q4f16' for a repo made with pipeline.py --with-4bit (not released: far less accurate).
+$('dtype').innerHTML = ['fp32', 'fp16', 'q8', 'int8', 'uint8'].map((d) => `<option>${d}</option>`).join('');
+const references = new Map();  // "<model> / <image>" -> {mask, label} of the first run
+
+if (!navigator.gpu) {
+  $('gpu').textContent = 'WebGPU: not available in this browser.';
+} else {
+  const adapter = await navigator.gpu.requestAdapter();
+  $('gpu').textContent = adapter
+    ? `WebGPU: ${adapter.info?.vendor ?? ''} ${adapter.info?.architecture ?? ''}; shader-f16 `
+      + (adapter.features.has('shader-f16') ? 'supported.' : 'not supported (fp16 needs it).')
+    : 'WebGPU: no adapter.';
+}
+
+$('run').onclick = async () => {
+  const file = $('image').files[0];
+  if (!file) {
+    $('status').textContent = 'Choose an image first.';
+    return;
+  }
+  const name = $('model').value.trim(), dtype = $('dtype').value, device = $('device').value, local = $('local').checked;
+  env.allowLocalModels = local;
+  env.allowRemoteModels = !local;
+  env.localModelPath = new URL('./models/', location.href).href;
+  const id = local ? name : `ZhengPeng7/${name}`;
+  $('run').disabled = true;
+  try {
+    $('status').textContent = `Loading ${id}, ${dtype} on ${device}...`;
+    let t0 = performance.now();
+    const model = await AutoModel.from_pretrained(id, { dtype, device });
+    const processor = await AutoProcessor.from_pretrained(id);
+    const load = (performance.now() - t0) / 1000;
+    const image = await RawImage.fromBlob(file);
+    const { pixel_values } = await processor(image);
+    $('status').textContent = 'Running...';
+    const times = [];
+    let logits;
+    for (let i = 0; i < 2; i++) {
+      t0 = performance.now();
+      ({ output_image: logits } = await model({ input_image: pixel_values }));  // output read back to the CPU
+      times.push(performance.now() - t0);
+    }
+    await model.dispose();
+    const mask = Uint8Array.from(logits.data, (v) => v > 0);
+    const key = `${id} / ${file.name}`;
+    if (!references.has(key)) references.set(key, { mask, label: `${dtype} on ${device}` });
+    const ref = references.get(key);
+    let inter = 0, union = 0;
+    for (let i = 0; i < mask.length; i++) {
+      inter += mask[i] & ref.mask[i];
+      union += mask[i] | ref.mask[i];
+    }
+    const iou = ref.mask === mask ? 'reference' : `${(union ? inter / union : 1).toFixed(5)} (reference: ${ref.label})`;
+    $('runs').insertAdjacentHTML('beforeend', `<tr><td>${id}</td><td>${dtype}</td><td>${device}</td><td>${load.toFixed(1)}</td>`
+      + `<td>${times[0].toFixed(0)}</td><td>${times[1].toFixed(0)}</td><td>${logits.data.every(Number.isFinite)}</td><td>${iou}</td></tr>`);
+    const map = await RawImage.fromTensor(logits[0].sigmoid().mul(255).to('uint8')).resize(image.width, image.height);
+    $('maps').insertAdjacentHTML('beforeend', `<figure><img src="${URL.createObjectURL(await map.toBlob())}">`
+      + `<figcaption>${name}, ${dtype} on ${device}</figcaption></figure>`);
+    $('status').textContent = 'Done.';
+  } catch (e) {
+    $('status').textContent = `Failed: ${e}`;
+    console.error(e);
+  } finally {
+    $('run').disabled = false;
+  }
+};
+</script>
+</body>
+</html>

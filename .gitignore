@@ -12,6 +12,7 @@ tutorials/pred_results/
 e_*
 tools/vis_res/
 tools/data/
+tools/onnx_export/js/node_modules
 .vscode
 ckpts/
 data_lists/
