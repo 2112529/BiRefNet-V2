@@ -31,10 +31,6 @@
 <div align="center">
   <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53064'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53064&live=1' alt='Papers with Code leaderboard rank on DIS-TE (1-4)'></a>
   <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53065'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53065&live=1' alt='Papers with Code leaderboard rank on DIS-VD'></a>
-  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53060'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53060&live=1' alt='Papers with Code leaderboard rank on DIS-TE1'></a>
-  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53061'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53061&live=1' alt='Papers with Code leaderboard rank on DIS-TE2'></a>
-  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53062'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53062&live=1' alt='Papers with Code leaderboard rank on DIS-TE3'></a>
-  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53063'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53063&live=1' alt='Papers with Code leaderboard rank on DIS-TE4'></a>
   <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=52376'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=52376&live=1' alt='Papers with Code leaderboard rank on COD10K'></a>
   <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=52375'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=52375&live=1' alt='Papers with Code leaderboard rank on CAMO'></a>
 </div>
@@ -69,19 +65,19 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 
 ## Contents
 
-- [News](#news-newspaper)
-- [What Is New in V2](#what-is-new-in-v2)
-- [Quick Start](#quick-start): [Load from Hugging Face](#load-birefnet-v2-from-hugging-face) · [Run on your own image](#run-a-released-checkpoint-on-your-own-image) · [Batch inference](#batch-inference-on-folders-file-lists-and-videos) · [ONNX Runtime and Transformers.js](#onnx-runtime-and-transformersjs) · [ComfyUI](#comfyui) · [Online demo](#online-demo)
-- [Model Zoo](#model-zoo): [General use](#models-for-general-use-in-practical-applications) · [Paper benchmarks](#models-in-the-paper-for-comparison-on-benchmarks) · [Ready-to-use formats](#ready-to-use-formats-of-the-models-on-hugging-face) · [Backbone scaling](#backbone-scaling-dis5k)
-- [Results](#results): [Practical applications](#results-in-practical-applications) · [Quantitative](#quantitative-results-on-benchmarks) · [Qualitative](#qualitative-results) · [Efficiency](#efficiency)
-- [Usage](#usage): [Environment setup](#environment-setup) · [Dataset preparation](#dataset-preparation) · [Paths and settings](#paths-and-settings) · [Run](#run) · [Fine-tuning](#fine-tuning-on-your-own-data)
-- [Datasets](#datasets)
-- [Repository Structure](#repository-structure)
-- [Third-Party Creations](#third-party-creations)
-- [License](#license)
-- [Commercial Use of the Released Weights](#commercial-use-of-the-released-weights): [Why dataset terms do not affect your use](#why-the-non-commercial-terms-of-some-training-datasets-do-not-affect-your-use-of-the-weights) · [What this does not cover](#what-this-does-not-cover) · [Disclaimer](#disclaimer)
-- [Citation](#citation)
-- [Contact](#contact)
+- [[News]](#news-newspaper)
+- [[What Is New in V2]](#what-is-new-in-v2)
+- [[Quick Start]](#quick-start): [Hugging Face](#load-birefnet-v2-from-hugging-face) · [Your own image](#run-a-released-checkpoint-on-your-own-image) · [Batch inference](#batch-inference-on-folders-file-lists-and-videos) · [ONNX](#onnx-runtime-and-transformersjs) · [ComfyUI](#comfyui) · [Online demo](#online-demo)
+- [[Model Zoo]](#model-zoo): [General use](#models-for-general-use-in-practical-applications) · [Paper benchmarks](#models-in-the-paper-for-comparison-on-benchmarks) · [Ready-to-use formats](#ready-to-use-formats-of-the-models-on-hugging-face) · [Backbone scaling](#backbone-scaling-dis5k)
+- [[Results]](#results): [Practical applications](#results-in-practical-applications) · [Quantitative](#quantitative-results-on-benchmarks) · [Qualitative](#qualitative-results) · [Efficiency](#efficiency)
+- [[Usage]](#usage): [Environment setup](#environment-setup) · [Dataset preparation](#dataset-preparation) · [Paths and settings](#paths-and-settings) · [Run](#run) · [Fine-tuning](#fine-tuning-on-your-own-data)
+- [[Datasets]](#datasets)
+- [[Repository Structure]](#repository-structure)
+- [[Third-Party Creations]](#third-party-creations)
+- [[License]](#license)
+- [[Commercial Use of the Released Weights]](#commercial-use-of-the-released-weights): [Reasons](#why-the-non-commercial-terms-of-some-training-datasets-do-not-affect-your-use-of-the-weights) · [Not covered](#what-this-does-not-cover) · [Disclaimer](#disclaimer)
+- [[Citation]](#citation)
+- [[Contact]](#contact)
 
 
 ## News :newspaper:
