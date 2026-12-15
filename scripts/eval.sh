@@ -14,9 +14,9 @@ case "${task}" in
     'DIS5K') metrics='F+WF+MAE+S+E+HCE' ;;
     'COD') metrics='S+F+WF+E+MAE' ;;
     'HRSOD') metrics='S+F+MAE+E' ;;
-    'General') metrics='F+MAE+S' ;;
-    'General-2K') metrics='F+MAE+S' ;;
-    'Matting') metrics='SAD+mMSE+MAD+SAD_T+MSE_T+MAD_T+GRAD+CONN+S+F' ;;
+    'General') metrics='F+MAE+S+mMSE' ;;
+    'General-2K') metrics='F+MAE+S+mMSE' ;;
+    'Matting') metrics='SAD+mMSE+MAD+GRAD+CONN' ;;
     'PolypSeg') metrics='Dice+IoU+WF+S+E+MAE' ;;
 esac
 

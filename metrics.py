@@ -8,7 +8,7 @@ from PIL import Image
 from tqdm import tqdm
 from scipy.ndimage import convolve, distance_transform_edt as bwdist, gaussian_filter
 from skimage.morphology import skeletonize, disk
-from skimage.measure import label, regionprops
+from skimage.measure import label
 
 from utils.data import load_single_image_pair
 
@@ -129,22 +129,13 @@ def process_metrics_batch(path_args, measures, metrics, verbose, num_workers=10)
 def collect_results(measures, metrics):
     """Aggregate per-image stats into the final results dict consumed by `sort_scores`.
 
-    Layout is driven by each Measure's `_RESULT_KEY` / `_RESULT_FIELD` / `_DEFAULT_RESULT`.
-    Special case: `mMSE` (matting) takes precedence over `MSE` for the shared 'mse' slot.
+    Layout is driven by each Measure's `_RESULT_KEY` / `_RESULT_FIELD` / `_DEFAULT_RESULT`;
+    every class has its own `_RESULT_KEY` (`MSE` -> 'mse', `mMSE` -> 'mmse').
     """
     results = {}
     for key, cls in _METRIC_CLASSES.items():
-        if cls._RESULT_KEY == 'mse':
-            continue  # handled below to preserve mMSE > MSE precedence
         results[cls._RESULT_KEY] = (measures[key].get_results()[cls._RESULT_FIELD]
                                     if key in metrics else cls._DEFAULT_RESULT)
-
-    if 'mMSE' in metrics:
-        results['mse'] = measures['mMSE'].get_results()['mse']
-    elif 'MSE' in metrics:
-        results['mse'] = measures['MSE'].get_results()['mse']
-    else:
-        results['mse'] = MSEMeasure._DEFAULT_RESULT
     return results
 
 
@@ -946,8 +937,8 @@ class MADMeasure:
 class MattingMSEMeasure:
     _STATE_ATTRS = ('mses',)
     _SCALAR_ATTRS = ()
-    _RESULT_KEY = 'mse'
-    _RESULT_FIELD = 'mse'
+    _RESULT_KEY = 'mmse'
+    _RESULT_FIELD = 'mmse'
     _DEFAULT_RESULT = _DEFAULT_SCALAR
 
     def __init__(self):
@@ -958,78 +949,7 @@ class MattingMSEMeasure:
         self.mses.append(np.mean((pred - gt) ** 2))
 
     def get_results(self) -> dict:
-        return dict(mse=np.mean(np.array(self.mses, _TYPE)))
-
-
-class SADTMeasure:
-    """SAD in the transition area (non-binary alpha region)."""
-    _STATE_ATTRS = ('sad_ts',)
-    _SCALAR_ATTRS = ()
-    _RESULT_KEY = 'sad_t'
-    _RESULT_FIELD = 'sad_t'
-    _DEFAULT_RESULT = _DEFAULT_SCALAR
-
-    def __init__(self):
-        self.sad_ts = []
-
-    def step(self, pred: np.ndarray, gt: np.ndarray):
-        transition = (gt > 0) & (gt < 255)
-        if transition.sum() == 0:
-            self.sad_ts.append(0.0)
-            return
-        pred_f, gt_f = _prepare_data_matting(pred, gt)
-        self.sad_ts.append(np.sum(np.abs(pred_f[transition] - gt_f[transition])) / 1000)
-
-    def get_results(self) -> dict:
-        return dict(sad_t=np.mean(np.array(self.sad_ts, _TYPE)))
-
-
-class MSETMeasure:
-    """MSE in the transition area."""
-    _STATE_ATTRS = ('mse_ts',)
-    _SCALAR_ATTRS = ()
-    _RESULT_KEY = 'mse_t'
-    _RESULT_FIELD = 'mse_t'
-    _DEFAULT_RESULT = _DEFAULT_SCALAR
-
-    def __init__(self):
-        self.mse_ts = []
-
-    def step(self, pred: np.ndarray, gt: np.ndarray):
-        transition = (gt > 0) & (gt < 255)
-        n_pixels = float(transition.sum())
-        if n_pixels == 0:
-            self.mse_ts.append(0.0)
-            return
-        pred_f, gt_f = _prepare_data_matting(pred, gt)
-        self.mse_ts.append(np.sum((pred_f[transition] - gt_f[transition]) ** 2) / n_pixels)
-
-    def get_results(self) -> dict:
-        return dict(mse_t=np.mean(np.array(self.mse_ts, _TYPE)))
-
-
-class MADTMeasure:
-    """MAD in the transition area."""
-    _STATE_ATTRS = ('mad_ts',)
-    _SCALAR_ATTRS = ()
-    _RESULT_KEY = 'mad_t'
-    _RESULT_FIELD = 'mad_t'
-    _DEFAULT_RESULT = _DEFAULT_SCALAR
-
-    def __init__(self):
-        self.mad_ts = []
-
-    def step(self, pred: np.ndarray, gt: np.ndarray):
-        transition = (gt > 0) & (gt < 255)
-        n_pixels = float(transition.sum())
-        if n_pixels == 0:
-            self.mad_ts.append(0.0)
-            return
-        pred_f, gt_f = _prepare_data_matting(pred, gt)
-        self.mad_ts.append(np.sum(np.abs(pred_f[transition] - gt_f[transition])) / n_pixels)
-
-    def get_results(self) -> dict:
-        return dict(mad_t=np.mean(np.array(self.mad_ts, _TYPE)))
+        return dict(mmse=np.mean(np.array(self.mses, _TYPE)))
 
 
 class GRADMeasure:
@@ -1045,10 +965,17 @@ class GRADMeasure:
 
     def step(self, pred: np.ndarray, gt: np.ndarray):
         pred, gt = _prepare_data_matting(pred, gt)
-        pred_x = gaussian_filter(pred, sigma=1.4, order=[1, 0], output=np.float32)
-        pred_y = gaussian_filter(pred, sigma=1.4, order=[0, 1], output=np.float32)
-        gt_x = gaussian_filter(gt, sigma=1.4, order=[1, 0], output=np.float32)
-        gt_y = gaussian_filter(gt, sigma=1.4, order=[0, 1], output=np.float32)
+        h, w = pred.shape
+        outs = [np.float32] * 4
+        # Row strides that are multiples of 2 KiB (w % 256 == 0) make correlate1d along axis 0 thrash the cache;
+        # padding each row by one 64-byte line avoids it and leaves every value unchanged.
+        if w % 256 == 0:
+            pred, gt = np.pad(pred, ((0, 0), (0, 8)))[:, :w], np.pad(gt, ((0, 0), (0, 8)))[:, :w]
+            outs = [np.empty((h, w + 16), dtype=np.float32)[:, :w] for _ in range(4)]
+        pred_x = gaussian_filter(pred, sigma=1.4, order=[1, 0], output=outs[0])
+        pred_y = gaussian_filter(pred, sigma=1.4, order=[0, 1], output=outs[1])
+        gt_x = gaussian_filter(gt, sigma=1.4, order=[1, 0], output=outs[2])
+        gt_y = gaussian_filter(gt, sigma=1.4, order=[0, 1], output=outs[3])
         pred_mag = np.sqrt(pred_x ** 2 + pred_y ** 2)
         gt_mag = np.sqrt(gt_x ** 2 + gt_y ** 2)
         self.grads.append(np.sum(np.square(pred_mag - gt_mag)) / 10)
@@ -1078,14 +1005,11 @@ class CONNMeasure:
             pred_th = pred >= thresh_steps[i]
             gt_th = gt >= thresh_steps[i]
             label_image = label(pred_th & gt_th, connectivity=1)
-            cc = regionprops(label_image)
-            if len(cc) == 0:
+            # Areas of labels 1..N in label order; argmax keeps regionprops' tie-break (lowest label wins).
+            areas = np.bincount(label_image.ravel())[1:]
+            if areas.size == 0:
                 continue
-            max_id = np.argmax([c.area for c in cc])
-            coords = cc[max_id].coords
-            omega = np.zeros((h, w), dtype=np.float32)
-            omega[coords[:, 0], coords[:, 1]] = 1
-            flag = (l_map == -1) & (omega == 0)
+            flag = (l_map == -1) & (label_image != np.argmax(areas) + 1)
             l_map[flag] = thresh_steps[i - 1]
         l_map[l_map == -1] = 1
         d_pred = pred - l_map
@@ -1100,17 +1024,18 @@ class CONNMeasure:
 
 def sort_scores(task, results):
     em = results['em']; sm = results['sm']; fm = results['fm']
-    mae = results['mae']; mse = results['mse']; wfm = results['wfm']
+    mae = results['mae']; mmse = results['mmse']; wfm = results['wfm']
     hce = results['hce']; mba = results['mba']; biou = results['biou']
     dice = results['dice']; iou = results['iou']
     sad = results['sad']; mad = results['mad']
-    sad_t = results['sad_t']; mse_t = results['mse_t']; mad_t = results['mad_t']
     grad = results['grad']; conn = results['conn']
 
     if task in ('DIS5K', 'General', 'General-2K'):
         scores = [fm['curve'].max(), wfm, mae, sm, em['curve'].mean(), int(hce.round()),
                   em['curve'].max(), fm['curve'].mean(), em['adp'], fm['adp'],
                   mba, biou['curve'].max(), biou['curve'].mean(),]
+        if task != 'DIS5K':
+            scores.append(mmse)
     elif task == 'COD':
         scores = [sm, wfm, fm['curve'].mean(), em['curve'].mean(), em['curve'].max(), mae,
                   fm['curve'].max(), em['adp'], fm['adp'], int(hce.round()),
@@ -1120,10 +1045,8 @@ def sort_scores(task, results):
                   em['curve'].max(), fm['curve'].mean(), wfm, em['adp'], fm['adp'], int(hce.round()),
                   mba, biou['curve'].max(), biou['curve'].mean(),]
     elif task == 'Matting':
-        scores = [sad, mse, mad,
-                  sad_t, mse_t, mad_t,
-                  grad, conn,
-                  sm, fm['curve'].max(), fm['curve'].mean(), fm['adp'],]
+        scores = [sad, mmse, mad,
+                  grad, conn,]
     elif task == 'PolypSeg':
         scores = [dice, iou, wfm, sm, em['curve'].max(), mae,
                   fm['curve'].max(), fm['curve'].mean(), em['curve'].mean(), em['adp'], fm['adp'],
@@ -1136,8 +1059,7 @@ def sort_scores(task, results):
     return scores
 
 
-# Registry of all metric kernels. Order matters for iteration in `collect_results`:
-# entries sharing a _RESULT_KEY are resolved by precedence handling inside that function.
+# Registry of all metric kernels: metric-string key -> class; every class has a unique _RESULT_KEY.
 _METRIC_CLASSES = {
     'E': EMeasure,
     'S': SMeasure,
@@ -1155,7 +1077,4 @@ _METRIC_CLASSES = {
     'mMSE': MattingMSEMeasure,
     'GRAD': GRADMeasure,
     'CONN': CONNMeasure,
-    'SAD_T': SADTMeasure,
-    'MSE_T': MSETMeasure,
-    'MAD_T': MADTMeasure,
 }

@@ -68,13 +68,16 @@ TASK_TO_FIELD_NAMES = {
     'DIS5K': ["Dataset", "Method", "maxFm", "wFmeasure", 'MAE', "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU'],
     'COD': ["Dataset", "Method", "Smeasure", "wFmeasure", "meanFm", "meanEm", "maxEm", 'MAE', "maxFm", "adpEm", "adpFm", "HCE", 'mBA', 'maxBIoU', 'meanBIoU'],
     'HRSOD': ["Dataset", "Method", "Smeasure", "maxFm", "meanEm", 'MAE', "maxEm", "meanFm", "wFmeasure", "adpEm", "adpFm", "HCE", 'mBA', 'maxBIoU', 'meanBIoU'],
-    'General': ["Dataset", "Method", "maxFm", "wFmeasure", 'MAE', "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU'],
-    'Matting': ["Dataset", "Method", "SAD", "MSE", "MAD", "SAD-T", "MSE-T", "MAD-T", "GRAD", "CONN",
-                "Smeasure", "maxFm", "meanFm", "adpFm"],
-    'General-2K': ["Dataset", "Method", "maxFm", "wFmeasure", 'MAE', "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU'],
+    'General': ["Dataset", "Method", "maxFm", "wFmeasure", 'MAE', "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU', 'mMSE'],
+    'Matting': ["Dataset", "Method", "SAD", "mMSE", "MAD", "GRAD", "CONN"],
+    'General-2K': ["Dataset", "Method", "maxFm", "wFmeasure", 'MAE', "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU', 'mMSE'],
     'PolypSeg': ["Dataset", "Method", "meanDice", "meanIoU", "wFmeasure", "Smeasure", "maxEm", 'MAE', "maxFm", "meanFm", "meanEm", "adpEm", "adpFm", 'mBA', 'maxBIoU', 'meanBIoU'],
     'Others': ["Dataset", "Method", "Smeasure", 'MAE', "maxEm", "meanEm", "maxFm", "meanFm", "wFmeasure", "adpEm", "adpFm", "HCE", 'mBA', 'maxBIoU', 'meanBIoU'],
 }
+
+# Decimals printed for scores below 1 (default 3). select_best_ckpt.py ranks on the printed
+# value, and mean per-pixel matting errors (around 1e-2 to 1e-3) would tie at 3 decimals.
+FIELD_DECIMALS = {'mMSE': 6, 'MAD': 6}
 
 
 def do_eval(args):
@@ -123,13 +126,17 @@ def do_eval(args):
                 num_workers=args.num_workers,
             )
             scores = sort_scores(config.task, results)
-            def _fmt_score(s):
+            def _fmt_score(s, decimals=3):
+                # An all-zero cell with exactly `decimals` digits means "not computed" (default -1):
+                # values below 0.01, a true 0 included, print two more digits.
+                if 0 <= s < 1 and format(s, f'.{decimals}f').startswith('1'):  # 0.9996 would print '.000'
+                    s = 1.0
                 if s >= 1:  # >= so a perfect 1.0 renders as '1.0 ', not '.000'
                     return format(s, '<4')
                 if s < 0.01 and s >= 0:
-                    return '.' + format(s, '.5f').split('.')[-1]
-                return '.' + format(s, '.3f').split('.')[-1]
-            scores = [_fmt_score(s) for s in scores]
+                    return '.' + format(s, f'.{decimals + 2}f').split('.')[-1]
+                return '.' + format(s, f'.{decimals}f').split('.')[-1]
+            scores = [_fmt_score(s, FIELD_DECIMALS.get(f, 3)) for f, s in zip(field_names[2:], scores)]
             all_rows[model_name] = [data_name, model_name] + scores
 
             # Incremental save after each model so a Ctrl-C doesn't lose completed results.
@@ -153,12 +160,10 @@ if __name__ == '__main__':
 
     if args.metrics == 'all':
         all_metrics = ['S', 'MAE', 'E', 'F', 'WF', 'MBA', 'BIoU', 'MSE', 'Dice', 'IoU',
-                       'SAD', 'MAD', 'SAD_T', 'MSE_T', 'MAD_T', 'GRAD', 'CONN']
+                       'SAD', 'mMSE', 'MAD', 'GRAD', 'CONN']
         has_dis = any('DIS-' in d for d in args.data_lst.split('+'))
         if has_dis:
             all_metrics.append('HCE')
-        if config.task == 'Matting':
-            all_metrics[all_metrics.index('MSE')] = 'mMSE'
         args.metrics = '+'.join(all_metrics)
 
     try:

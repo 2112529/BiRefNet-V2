@@ -134,7 +134,7 @@ inputs = transform(image).unsqueeze(0).to('cuda')
 with torch.no_grad(), torch.autocast(device_type='cuda', dtype=torch.bfloat16):
     pred = model(inputs)[-1].float().sigmoid()   # 1 x 1 x H x W, values in [0, 1]
 
-mask = transforms.functional.to_pil_image(pred[0].cpu()).resize(image.size)
+mask = transforms.functional.to_pil_image((pred[0] * 255).round().byte().cpu()).resize(image.size)
 mask.save('your_image_mask.png')
 image.putalpha(mask)
 image.save('your_image_foreground.png')
@@ -177,7 +177,7 @@ All the checkpoints, prediction maps and logs are in one [Google Drive folder](h
 
 **We need more GPU resources to make these models happen. If you are interested in cooperating, please contact me at zhengpeng0108@gmail.com.**
 
-<!-- TODO(release): table of general-use weights (general / matting / portrait; standard, dynamic and high-resolution variants) with training sets, test set, metrics and download links. -->
+<!-- TODO(release): table of general-use weights (general / matting / human; standard, dynamic and high-resolution variants) with training sets, test set, metrics and download links. -->
 
 #### Models in the paper, for comparison on benchmarks
 
@@ -214,7 +214,7 @@ The part after `bb_` in a file name is the backbone key. To load a non-default s
 
 *Coming with the models for general use.*
 
-<!-- TODO(release): results of the general-use weights (general / matting / portrait) on their test sets, with visual examples. -->
+<!-- TODO(release): results of the general-use weights (general / matting / human) on their test sets, with visual examples. -->
 
 #### Quantitative results on benchmarks
 
@@ -545,4 +545,4 @@ Since BiRefNet-V2 uses the DINOv3 weights for its backbone, the use of the relea
 
 ## Contact
 
-Any questions, discussions, or even complaints: feel free to open an issue here (recommended) or send an e-mail to zhengpeng0108@gmail.com.
+Any questions, discussions, or even complaints: feel free to open an issue here (recommended) or send an e-mail to zhengpeng0108@gmail.com. You can also join the Discord Group (https://discord.gg/d9NN5sgFrq) if you want to talk a lot publicly.

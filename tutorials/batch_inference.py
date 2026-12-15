@@ -182,8 +182,8 @@ class Predictor:
 
 def to_mask(probs, size_hw):
     """1 x 1 x h x w probabilities -> H x W uint8 mask on the CPU, as inference.py + ToPILImage
-    (bilinear resize on the device, x255, truncate)."""
-    return F.interpolate(probs, size=size_hw, mode='bilinear', align_corners=True).mul(255).byte()[0, 0].cpu().numpy()
+    (bilinear resize on the device, x255, round)."""
+    return F.interpolate(probs, size=size_hw, mode='bilinear', align_corners=True).mul(255).round().byte()[0, 0].cpu().numpy()
 
 
 def pad_batch(images, batch_size):

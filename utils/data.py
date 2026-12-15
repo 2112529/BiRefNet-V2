@@ -27,7 +27,8 @@ def path_to_image(path, size=(1024, 1024), color_type='rgb'):
 
 def save_tensor_img(tensor_im, path):
     """Save a tensor of shape (1, C, H, W) or (C, H, W) to file."""
-    ToPILImage()(tensor_im.squeeze(0)).save(path)
+    # ToPILImage truncates a float tensor (0.9999 -> 254); round to the nearest 8-bit level first.
+    ToPILImage()(tensor_im.squeeze(0).mul(255).round().byte()).save(path)
 
 
 PRED_VALID_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.PNG', '.JPG', '.JPEG']

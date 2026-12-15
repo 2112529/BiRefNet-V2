@@ -8,9 +8,8 @@ identifier, ranks them, writes the top-N rows (best->worst) to
 of every ranked checkpoint outside the top-N. Pruning is OFF by default
 (manual inspection-safe); the pipeline (train_test.sh) passes --prune.
 
-Default ranking metric per task = the first metric column of TASK_TO_FIELDS
-(ordered by per-task priority): DIS5K/General/General-2K=maxFm, COD/HRSOD=Smeasure,
-Matting=SAD, PolypSeg=meanDice. Override with --metric.
+Default ranking metric per task = TASK_TO_DEFAULT_METRIC: DIS5K/General/General-2K=maxFm,
+COD/HRSOD=Smeasure, Matting=MAD, PolypSeg=meanDice. Override with --metric.
 """
 import argparse
 import re
@@ -27,9 +26,9 @@ TASK_TO_FIELDS = {
     'DIS5K':      ["Dataset", "Method", "maxFm", "wFmeasure", "MAE", "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU"],
     'COD':        ["Dataset", "Method", "Smeasure", "wFmeasure", "meanFm", "meanEm", "maxEm", "MAE", "maxFm", "adpEm", "adpFm", "HCE", "mBA", "maxBIoU", "meanBIoU"],
     'HRSOD':      ["Dataset", "Method", "Smeasure", "maxFm", "meanEm", "MAE", "maxEm", "meanFm", "wFmeasure", "adpEm", "adpFm", "HCE", "mBA", "maxBIoU", "meanBIoU"],
-    'General':    ["Dataset", "Method", "maxFm", "wFmeasure", "MAE", "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU"],
-    'Matting':    ["Dataset", "Method", "SAD", "MSE", "MAD", "SAD-T", "MSE-T", "MAD-T", "GRAD", "CONN", "Smeasure", "maxFm", "meanFm", "adpFm"],
-    'General-2K': ["Dataset", "Method", "maxFm", "wFmeasure", "MAE", "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU"],
+    'General':    ["Dataset", "Method", "maxFm", "wFmeasure", "MAE", "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU", "mMSE"],
+    'Matting':    ["Dataset", "Method", "SAD", "mMSE", "MAD", "GRAD", "CONN"],
+    'General-2K': ["Dataset", "Method", "maxFm", "wFmeasure", "MAE", "Smeasure", "meanEm", "HCE", "maxEm", "meanFm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU", "mMSE"],
     'PolypSeg':   ["Dataset", "Method", "meanDice", "meanIoU", "wFmeasure", "Smeasure", "maxEm", "MAE", "maxFm", "meanFm", "meanEm", "adpEm", "adpFm", "mBA", "maxBIoU", "meanBIoU"],
 }
 
@@ -53,9 +52,12 @@ CONFIG_TASK_TESTSETS = {
     'HRSOD': ['DAVIS-S', 'TE-HRSOD', 'TE-UHRSD', 'DUT-OMRON', 'TE-DUTS'],
 }
 
-# Per-task default ranking metric = the first metric column of TASK_TO_FIELDS
-# (those lists are ordered by per-task priority).
-TASK_TO_DEFAULT_METRIC = {t: fields[2] for t, fields in TASK_TO_FIELDS.items()}
+# Per-task default ranking metric. Matting ranks by MAD, not by its first column SAD:
+# SAD grows with the pixel count, so large images would dominate a mixed-resolution mean.
+TASK_TO_DEFAULT_METRIC = {
+    'DIS5K': 'maxFm', 'COD': 'Smeasure', 'HRSOD': 'Smeasure', 'General': 'maxFm',
+    'General-2K': 'maxFm', 'Matting': 'MAD', 'PolypSeg': 'meanDice',
+}
 
 # Optional per-task sub-aggregates printed after `mean=` in the rank comments.
 # group_label -> list of testsets to average (subset of TASK_TO_TESTSETS).
@@ -66,7 +68,10 @@ TASK_TO_METRIC_GROUPS = {
 
 HIGH_BETTER = {'maxFm', 'wFmeasure', 'Smeasure', 'meanEm', 'maxEm', 'meanFm',
                'adpEm', 'adpFm', 'mBA', 'maxBIoU', 'meanBIoU', 'meanDice', 'meanIoU'}
-LOW_BETTER  = {'MAE', 'HCE', 'MSE', 'SAD', 'MAD', 'SAD-T', 'MSE-T', 'MAD-T', 'GRAD', 'CONN'}
+LOW_BETTER  = {'MAE', 'HCE', 'mMSE', 'SAD', 'MAD', 'GRAD', 'CONN'}
+
+# Decimals of the printed ranking mean (default 4); mirrors FIELD_DECIMALS in eval.py.
+MEAN_DECIMALS = {'mMSE': 6, 'MAD': 6}
 
 TIE_TOL = 1e-6
 EPOCH_RE = re.compile(r'--epoch_(\d+)')
@@ -168,8 +173,8 @@ def write_result_log(out_path, overwrite, selected, per_ts_rows,
             if not valid:
                 continue
             gv = sum(_row(mid, ts)['metrics'][metric] for ts in valid) / len(valid)
-            extra += f', {label}={gv:.4f}'
-        out.append(f"# rank {rank}: {mid}  mean={mean:.4f}{extra}\n")
+            extra += f', {label}={gv:.{MEAN_DECIMALS.get(metric, 4)}f}'
+        out.append(f"# rank {rank}: {mid}  mean={mean:.{MEAN_DECIMALS.get(metric, 4)}f}{extra}\n")
 
     out.append(border)
     out.append(render(fields))
@@ -258,7 +263,7 @@ def main():
                         help=f'Task name (default: {_default_task})')
     parser.add_argument('--metric', type=str, default=None,
                         help='Metric to optimize (default: the task primary — DIS5K/General*=maxFm, '
-                             'COD/HRSOD=Smeasure, Matting=SAD, PolypSeg=meanDice)')
+                             'COD/HRSOD=Smeasure, Matting=MAD, PolypSeg=meanDice)')
     parser.add_argument('--top_n', type=int, default=3,
                         help='Keep the best N checkpoints (default: 3; boundary ties included)')
     parser.add_argument('--e_results_dir', type=str, default='e_results',
@@ -368,7 +373,7 @@ def main():
         print(f"Partial coverage (not ranked, not pruned): {len(skipped_partial)}")
     print(f"Top-{args.top_n} ({len(selected)} selected, best->worst):")
     for rank, (mid, mean) in enumerate(selected, 1):
-        print(f"  {rank}. {mid}  mean {metric}={mean:.4f}")
+        print(f"  {rank}. {mid}  mean {metric}={mean:.{MEAN_DECIMALS.get(metric, 4)}f}")
     print(f"Wrote: {out_path}")
 
     if args.prune or args.dry_run:
