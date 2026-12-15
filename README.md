@@ -20,9 +20,23 @@
   <a href='https://drive.google.com/drive/folders/1aeMD3kEpTymxEzgv9H7YvMl6e0QqFUJH'><img src='https://img.shields.io/badge/GDrive-Stuff-green'></a>&ensp;
   <a href='https://huggingface.co/collections/ZhengPeng7/birefnet-v2'><img src='https://img.shields.io/badge/%F0%9F%A4%97%20HF-Models-blue'></a>&ensp;
   <a href='https://huggingface.co/spaces/ZhengPeng7/BiRefNet_demo'><img src='https://img.shields.io/badge/%F0%9F%A4%97%20HF-Space-blue'></a>&ensp;
+  <a href='#onnx-runtime-and-transformersjs'><img src='https://img.shields.io/badge/ONNX-fp32%20%7C%20fp16%20%7C%208--bit-blue'></a>&ensp;
+  <a href='#comfyui'><img src='https://img.shields.io/badge/ComfyUI-Native%20support-blue'></a>&ensp;
   <a href='https://github.com/ZhengPeng7/BiRefNet'><img src='https://img.shields.io/badge/BiRefNet-v1-lightgrey'></a>&ensp;
   <a href='LICENSE'><img src='https://img.shields.io/badge/License-MIT-yellow'></a>&ensp;
+  <a href='#commercial-use-of-the-released-weights'><img src='https://img.shields.io/badge/Commercial%20use-Yes%2C%20see%20conditions-brightgreen'></a>&ensp;
   <img src='https://visitor-badge.laobi.icu/badge?page_id=ZhengPeng7.BiRefNet-V2&left_text=Visitors&left_color=%23555555&right_color=%233977dd'>&ensp;
+</div>
+
+<div align="center">
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53064'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53064&live=1' alt='Papers with Code leaderboard rank on DIS-TE (1-4)'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53065'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53065&live=1' alt='Papers with Code leaderboard rank on DIS-VD'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53060'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53060&live=1' alt='Papers with Code leaderboard rank on DIS-TE1'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53061'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53061&live=1' alt='Papers with Code leaderboard rank on DIS-TE2'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53062'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53062&live=1' alt='Papers with Code leaderboard rank on DIS-TE3'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=53063'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=53063&live=1' alt='Papers with Code leaderboard rank on DIS-TE4'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=52376'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=52376&live=1' alt='Papers with Code leaderboard rank on COD10K'></a>
+  <a href='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge-link?eval=52375'><img src='https://paperswithcode.co/api/v1/papers/2611.11272/leaderboard-badge.svg?eval=52375&live=1' alt='Papers with Code leaderboard rank on CAMO'></a>
 </div>
 
 <br />
@@ -38,8 +52,17 @@ This repo is the official implementation of "**BiRefNet-V2: Rethinking Bilateral
 
 BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (___CAAI AIR 2024___). It keeps the bilateral-reference idea and rebuilds how the two references work: the inward reference now preserves locality and is gated by semantics, the outward reference learns its own boundary stream, and the whole framework is modernized around a mostly-frozen [DINOv3](https://github.com/facebookresearch/dinov3) backbone. The result is state-of-the-art performance on DIS5K, high-resolution salient object detection (HRSOD) and camouflaged object detection (COD) across all 13 evaluation sets, with **50 training epochs instead of 600**.
 
+> [!IMPORTANT]
+> **Commercial use of the released weights**
+>
+> **Short answer: yes, the released weights may be used commercially**, provided you comply with the [**MIT License**](https://opensource.org/license/mit) and with Meta's [**DINOv3 License**](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md), which covers the DINOv3 backbone embedded in the checkpoints. The DINOv3 License permits commercial use but carries its own use restrictions (e.g., no military use); please read it in full. You do **not** need to comply with, or obtain permission under, the terms of the training datasets, even though some of them are non-commercial / research-only.
+>
+> The reasons, what this does not cover, and the disclaimer (this is the author's own assessment, **not legal advice**) are in [Commercial Use of the Released Weights](#commercial-use-of-the-released-weights).
+
 > [!NOTE]
 > **What is released now** is the academic side of the work: the results and weights of the paper's benchmarks (DIS, COD, HRSOD).
+>
+> **These weights can be tried right now**: in the browser on the [online demo](https://huggingface.co/spaces/ZhengPeng7/BiRefNet_demo), in [ComfyUI](#comfyui) (native support since v0.48.0), and with ONNX Runtime or Transformers.js from the [ONNX files](#onnx-runtime-and-transformersjs) on Hugging Face.
 >
 > **We need more GPU resources** to train BiRefNet-V2 for general practical use (background removal, matting, higher resolutions). The data pool is in place (see [Datasets](#datasets)); the compute is not. If you are interested in cooperating, please contact me at zhengpeng0108@gmail.com. Until then, the general-use weights of [BiRefNet (v1)](https://github.com/ZhengPeng7/BiRefNet) remain the ones to use in applications.
 
@@ -48,14 +71,15 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 
 - [News](#news-newspaper)
 - [What Is New in V2](#what-is-new-in-v2)
-- [Quick Start](#quick-start)
-- [Model Zoo](#model-zoo)
-- [Results](#results)
-- [Usage](#usage)
+- [Quick Start](#quick-start): [Load from Hugging Face](#load-birefnet-v2-from-hugging-face) · [Run on your own image](#run-a-released-checkpoint-on-your-own-image) · [Batch inference](#batch-inference-on-folders-file-lists-and-videos) · [ONNX Runtime and Transformers.js](#onnx-runtime-and-transformersjs) · [ComfyUI](#comfyui) · [Online demo](#online-demo)
+- [Model Zoo](#model-zoo): [General use](#models-for-general-use-in-practical-applications) · [Paper benchmarks](#models-in-the-paper-for-comparison-on-benchmarks) · [Ready-to-use formats](#ready-to-use-formats-of-the-models-on-hugging-face) · [Backbone scaling](#backbone-scaling-dis5k)
+- [Results](#results): [Practical applications](#results-in-practical-applications) · [Quantitative](#quantitative-results-on-benchmarks) · [Qualitative](#qualitative-results) · [Efficiency](#efficiency)
+- [Usage](#usage): [Environment setup](#environment-setup) · [Dataset preparation](#dataset-preparation) · [Paths and settings](#paths-and-settings) · [Run](#run) · [Fine-tuning](#fine-tuning-on-your-own-data)
 - [Datasets](#datasets)
 - [Repository Structure](#repository-structure)
 - [Third-Party Creations](#third-party-creations)
 - [License](#license)
+- [Commercial Use of the Released Weights](#commercial-use-of-the-released-weights): [Why dataset terms do not affect your use](#why-the-non-commercial-terms-of-some-training-datasets-do-not-affect-your-use-of-the-weights) · [What this does not cover](#what-this-does-not-cover) · [Disclaimer](#disclaimer)
 - [Citation](#citation)
 - [Contact](#contact)
 
@@ -63,6 +87,9 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 ## News :newspaper:
 
 <!-- TODO(release): add one line per release event (code, benchmark weights, general-use weights). -->
+* **`Dec 9, 2026`:**  [ComfyUI](https://github.com/Comfy-Org/ComfyUI) supports BiRefNet-V2 natively since [v0.48.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.48.0), with no custom node needed: see [ComfyUI](#comfyui). Thanks to [Kijai](https://github.com/kijai) and [Comfy-Org](https://github.com/Comfy-Org)!
+* **`Dec 9, 2026`:**  We released the tools that export BiRefNet-V2 to ONNX, float16 and 8-bit models: [`tools/onnx_export/`](tools/onnx_export) and the notebook [`tutorials/onnx_export.ipynb`](tutorials/onnx_export.ipynb).
+* **`Dec 7, 2026`:**  We added ONNX files (float32, float16 and 8-bit) to every BiRefNet-V2 model on [Hugging Face](https://huggingface.co/collections/ZhengPeng7/birefnet-v2), for ONNX Runtime and Transformers.js: see [ONNX Runtime and Transformers.js](#onnx-runtime-and-transformersjs).
 * **`Dec 4, 2026`:**  We released the BiRefNet-V2 models on [Hugging Face](https://huggingface.co/collections/ZhengPeng7/birefnet-v2), and updated the [online demo](https://huggingface.co/spaces/ZhengPeng7/BiRefNet_demo) with them.
 * **`Nov 8, 2026`:**  We released our paper on [arXiv](https://arxiv.org/pdf/2611.11272).
 
@@ -75,6 +102,8 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
   <sub>Overall architecture of BiRefNet-V2 (Fig. 3 of the paper; "Fig. 4" and "Fig. 5" inside it are figures of the paper).</sub>
 </p>
 
+<details><summary>Component-by-component comparison of BiRefNet and BiRefNet-V2</summary>
+
 | Component | BiRefNet | BiRefNet-V2 |
 | :-- | :-- | :-- |
 | Backbone | Swin-L, fine-tuned | DINOv3-L, only the last stage tuned |
@@ -84,6 +113,8 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 | Decoder block | conv (+ deformable conv) | dual-branch: conv + large-kernel attention |
 | Optimizer / schedule | Adam, 600 epochs | [Lion](https://github.com/lucidrains/lion-pytorch), 50 epochs |
 | Trainable parameters | 215M | 84.9M |
+
+</details>
 
 What this buys in practice (all numbers from the paper; `1024x1024` input, bf16, batch size 1, a single RTX 5090 unless stated):
 
@@ -108,6 +139,8 @@ This needs no clone of this repo: the model code and the weights come from the H
 #### Run a released checkpoint on your own image
 
 Download a checkpoint from the [Model Zoo](#model-zoo), set up the environment as in [Usage](#usage), and run the snippet below from the repo root. The checkpoint already contains the backbone, so no other weights are needed.
+
+<details><summary>Full example: load a checkpoint, save the mask and the cut-out, and change the working resolution</summary>
 
 ```python
 import torch
@@ -142,6 +175,8 @@ image.save('your_image_foreground.png')
 
 The model always works at `config.size` (it resizes its input to that size internally). To run at another resolution, change `size` in `configs/data.py`.
 
+</details>
+
 #### Batch inference on folders, file lists and videos
 
 [`tutorials/batch_inference.py`](tutorials/batch_inference.py) predicts many images and videos in one go; the notebook [`tutorials/batch_inference.ipynb`](tutorials/batch_inference.ipynb) runs the same code step by step and shows a few results.
@@ -153,12 +188,68 @@ python tutorials/batch_inference.py --ckpt BiRefNet-V2-DIS-epoch_32.pth --inputs
 python tutorials/batch_inference.py --ckpt BiRefNet-V2-DIS-epoch_32.pth --inputs a.jpg b/c.png d.mp4
 ```
 
+<details><summary>Output files, the timing report, and the options --size, --batch_size and --compile</summary>
+
 - Images give PNG masks and videos give MP4 mask videos, at the original size and frame rate. The masks are the same as those of `inference.py`.
 - When two inputs would get the same result name (two `img.jpg` in a list, or `img.jpg` and `img.png` in one folder), the later one gets `_1`, `_2`, ...
 - At the end, a report is printed and saved next to the results (`inference_report.md` / `.json`): the time per image or video frame for the whole loop (reading, preprocessing, forward, postprocessing, saving) and for the model forward alone, the peak GPU memory, and the machine (CPU, memory, GPU, driver and software versions).
 - `--size W H` sets the size the model works at (both multiples of 32; default `1024 1024`, from `configs/data.py`), e.g. `--size 1088 1440` for portrait photos.
 - `--batch_size N` puts N images (or video frames) into one forward. The default 1 keeps the masks identical to `inference.py`. On an H200, a batch of 4 cut the forward time per image by 9% at `1024x1024` and 47% at `512x512`; on an RTX 2000 Ada, batches were not faster. With N = 4, about 1.4% of the mask pixels change slightly (0.02% cross the 0.5 threshold), and the peak GPU memory at `1024x1024` grows from 3.0 to 8.7 GB.
 - `--compile` runs the model through `torch.compile`. After a one-off compilation (the first time about 100 s on an RTX 2000 Ada and about 55 s on an H200; less once PyTorch has cached the compiled kernels), the forward takes about a third less time on the RTX 2000 Ada (340 -> 219 ms per image at `1024x1024`) and about half on the H200 (36.6 -> 18.8 ms), so it pays off from about 1000 images on the former and about 3000 on the latter. Up to 2% of the mask pixels then change slightly, and about 0.02% cross the 0.5 threshold.
+
+</details>
+
+#### ONNX Runtime and Transformers.js
+
+Every model on Hugging Face also comes as ONNX files, in the `onnx/` folder of its repo, in three precisions: float32 (`model.onnx`), float16 (`model_fp16.onnx`) and 8-bit (`model_quantized.onnx`). They run with [ONNX Runtime](https://onnxruntime.ai) and, in JavaScript and in browsers, with [Transformers.js](https://huggingface.co/docs/transformers.js); neither PyTorch nor a clone of this repo is needed. The models and their file sizes are listed in the [Model Zoo](#ready-to-use-formats-of-the-models-on-hugging-face).
+
+<details><summary>Examples: ONNX Runtime in Python, and Transformers.js</summary>
+
+With ONNX Runtime in Python:
+
+```python
+import numpy as np
+import onnxruntime as ort
+from huggingface_hub import hf_hub_download
+from PIL import Image
+
+session = ort.InferenceSession(hf_hub_download('ZhengPeng7/BiRefNet-V2-DIS5K', 'onnx/model.onnx'),
+                               providers=['CUDAExecutionProvider', 'CPUExecutionProvider'])
+
+image = Image.open('your_image.jpg').convert('RGB')
+x = np.asarray(image.resize((1024, 1024), Image.BILINEAR), dtype=np.float32) / 255
+x = (x - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array([0.229, 0.224, 0.225], dtype=np.float32)
+logits = session.run(None, {'input_image': x.transpose(2, 0, 1)[None]})[0][0, 0]
+mask = Image.fromarray(np.uint8(np.round(255 / (1 + np.exp(-logits.astype(np.float64)))))).resize(image.size)
+mask.save('your_image_mask.png')
+```
+
+With Transformers.js:
+
+```js
+import { AutoModel, AutoProcessor, RawImage } from '@huggingface/transformers';
+
+const model = await AutoModel.from_pretrained('ZhengPeng7/BiRefNet-V2-DIS5K');
+const processor = await AutoProcessor.from_pretrained('ZhengPeng7/BiRefNet-V2-DIS5K');
+
+const image = await RawImage.read('your_image.jpg');
+const { pixel_values } = await processor(image);
+const { output_image } = await model({ input_image: pixel_values });
+const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).round().to('uint8')).resize(image.width, image.height);
+await mask.save('your_image_mask.png');
+```
+
+</details>
+
+<details><summary>Input size, which file to choose, and exporting a checkpoint of your own to ONNX</summary>
+
+The input size of these files is fixed at `1024x1024`. The ONNX section of each model card gives, for every file, its difference to the float32 PyTorch model, the latency and memory we measured, and which file to choose; it also says which file Transformers.js loads by default and how to select another. To make the same files from a checkpoint of your own, use [`tools/onnx_export/`](tools/onnx_export) or the notebook [`tutorials/onnx_export.ipynb`](tutorials/onnx_export.ipynb).
+
+</details>
+
+#### ComfyUI
+
+[ComfyUI](https://github.com/Comfy-Org/ComfyUI) supports BiRefNet-V2 natively since [v0.48.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.48.0): no custom node is needed. Update ComfyUI, put a weight file of [Comfy-Org/BiRefNet-v2](https://huggingface.co/Comfy-Org/BiRefNet-v2) into `ComfyUI/models/background_removal/`, and open the workflow template *Remove Background: BiRefNet v2*, which uses the built-in `LoadBackgroundRemovalModel` and `RemoveBackground` nodes. The [tutorial of ComfyUI](https://docs.comfy.org/tutorials/utility/remove-background-birefnet-v2) goes through these steps. The weight files there are the models of this repo repackaged by Comfy-Org (the [Model Zoo](#ready-to-use-formats-of-the-models-on-hugging-face) says which is which); the native support was implemented by [Kijai](https://github.com/kijai) in [this pull request](https://github.com/Comfy-Org/ComfyUI/pull/18240).
 
 #### Online demo
 
@@ -170,6 +261,8 @@ Try it in the browser on the [Hugging Face Space](https://huggingface.co/spaces/
 ## Model Zoo
 
 All the checkpoints, prediction maps and logs are in one [Google Drive folder](https://drive.google.com/drive/folders/1PRTkau6wH3mXiyr1APd7WV95mHe3Ukog); the checkpoints are also attached to the [`weights` release](https://github.com/ZhengPeng7/BiRefNet-V2/releases/tag/weights) of this repo.
+
+For commercial use of the released weights, see [Commercial Use of the Released Weights](#commercial-use-of-the-released-weights).
 
 #### Models for general use in practical applications
 
@@ -193,9 +286,24 @@ Every entry comes as a bundle: the checkpoint (bf16 state dict, 625 MB, backbone
 
 > The prediction maps are the first-hand source of the paper's numbers: evaluating them against the ground truth reproduces every reported digit. Re-running inference on a different GPU does not reproduce the maps byte for byte; in our own check the scores moved by about `.001`.
 
+#### Ready-to-use formats of the models on Hugging Face
+
+The models on Hugging Face can be used without this repo, in three ways: with `transformers` ([Load BiRefNet-V2 from Hugging Face](#load-birefnet-v2-from-hugging-face)), as ONNX files ([ONNX Runtime and Transformers.js](#onnx-runtime-and-transformersjs)), and in ComfyUI ([ComfyUI](#comfyui)).
+
+| Model on Hugging Face | Checkpoint it holds | ONNX files: float32 / float16 / 8-bit | Weight file for ComfyUI |
+| :--- | :--- | :--- | :--- |
+| [BiRefNet-V2-DIS5K](https://huggingface.co/ZhengPeng7/BiRefNet-V2-DIS5K) | `BiRefNet-V2-DIS-epoch_32.pth` | [`onnx/`](https://huggingface.co/ZhengPeng7/BiRefNet-V2-DIS5K/tree/main/onnx): 1.25 GB / 626 MB / 354 MB | [`birefnet_v2_dis5k_bf16.safetensors`](https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/main/background_removal/birefnet_v2_dis5k_bf16.safetensors) |
+| [BiRefNet-V2-COD](https://huggingface.co/ZhengPeng7/BiRefNet-V2-COD) | `BiRefNet-V2-COD-epoch_12.pth` | [`onnx/`](https://huggingface.co/ZhengPeng7/BiRefNet-V2-COD/tree/main/onnx): 1.25 GB / 626 MB / 354 MB | [`birefnet_v2_cod_bf16.safetensors`](https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/main/background_removal/birefnet_v2_cod_bf16.safetensors) |
+| [BiRefNet-V2-HRSOD](https://huggingface.co/ZhengPeng7/BiRefNet-V2-HRSOD) | `BiRefNet-V2-HRSOD_DHU-epoch_16.pth` | [`onnx/`](https://huggingface.co/ZhengPeng7/BiRefNet-V2-HRSOD/tree/main/onnx): 1.25 GB / 626 MB / 354 MB | [`birefnet_v2_hrsod_bf16.safetensors`](https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/main/background_removal/birefnet_v2_hrsod_bf16.safetensors) |
+| [BiRefNet-V2_lite-DIS5K](https://huggingface.co/ZhengPeng7/BiRefNet-V2_lite-DIS5K) | `BiRefNet-V2-DIS-bb_dino_v3_s_plus-epoch_36.pth` | [`onnx/`](https://huggingface.co/ZhengPeng7/BiRefNet-V2_lite-DIS5K/tree/main/onnx): 144 MB / 72 MB / 42 MB | [`birefnet_v2_lite_dis5k_bf16.safetensors`](https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/main/background_removal/birefnet_v2_lite_dis5k_bf16.safetensors) |
+
 #### Backbone scaling (DIS5K)
 
-The same decoder and training recipe with five DINOv3 sizes. Each row is the best checkpoint of that size; these bundles contain the checkpoint, its prediction maps, the evaluation logs and the training log. Peak memory is the peak GPU memory allocated during inference at `1024x1024`, batch size 1, bf16 mixed precision (`tools/bench_fps.py` reports it).
+The same decoder and training recipe with five DINOv3 sizes.
+
+<details><summary>The five sizes: parameters, TMACs, FPS, peak memory, scores and downloads; loading a non-default size</summary>
+
+Each row is the best checkpoint of that size; these bundles contain the checkpoint, its prediction maps, the evaluation logs and the training log. Peak memory is the peak GPU memory allocated during inference at `1024x1024`, batch size 1, bf16 mixed precision (`tools/bench_fps.py` reports it).
 
 | DINOv3 | Checkpoint | Params: total (trainable), M | TMACs | FPS | Peak memory (GB) | DIS-TE1~4: maxF / HCE | DIS-VD: maxF / HCE | Download |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -206,6 +314,8 @@ The same decoder and training recipe with five DINOv3 sizes. Each row is the bes
 | 7B | `BiRefNet-V2-DIS-bb_dino_v3_7b-epoch_32.pth` | 6738 (1700) | 33.27 | 2.5 | 30.6 | .939 / 733 | .942 / 739 | [Google Drive](https://drive.google.com/drive/folders/1L1tbFVygoH4Yck_9W9L29aSZ4Kr9DGeo) (13.5 GB, over the file size limit of GitHub Releases) |
 
 The part after `bb_` in a file name is the backbone key. To load a non-default size, select that key in `configs/model.py` (the index at the end of the `self.bb = [...]` list) before building the model; names without `bb_` use the default `dino_v3_l`.
+
+</details>
 
 
 ## Results
@@ -306,13 +416,21 @@ Best results in bold, second-best underlined. Competitors' scores are from their
 
 Insets enlarge the red-boxed region, and the green frame marks BiRefNet-V2.
 
+<details><summary>Qualitative comparison on DIS5K (DIS-TE1~4 and DIS-VD)</summary>
+
 DIS5K, one image per evaluation set from DIS-TE1 (top) to DIS-VD (bottom); an all-white inset means the method labels the whole enlarged region as foreground.
 
 <p align="center"><picture><source media="(min-width: 769px) and (min-resolution: 1.5dppx), (min-width: 769px) and (-webkit-min-device-pixel-ratio: 1.5)" srcset="https://drive.google.com/thumbnail?id=157FMSCy-jHtjJ8oec2HEH2ihFSNhIVqm&sz=w2000" /><img src="https://drive.google.com/thumbnail?id=157FMSCy-jHtjJ8oec2HEH2ihFSNhIVqm&sz=w1000" alt="Qualitative comparison on DIS5K: one image each from DIS-TE1 to DIS-TE4 and DIS-VD, with the ground truth and the masks of BiRefNet-V2 and seven other methods" width="100%" /></picture></p>
 
+</details>
+
+<details><summary>Qualitative comparison on COD (COD10K-TE)</summary>
+
 COD, all four samples from COD10K-TE.
 
 <p align="center"><picture><source media="(min-width: 769px) and (min-resolution: 1.5dppx), (min-width: 769px) and (-webkit-min-device-pixel-ratio: 1.5)" srcset="https://drive.google.com/thumbnail?id=1-6643DV-b6HxH9JCgqDJI--LsDqDrYeM&sz=w2000" /><img src="https://drive.google.com/thumbnail?id=1-6643DV-b6HxH9JCgqDJI--LsDqDrYeM&sz=w1000" alt="Qualitative comparison on COD10K-TE: four camouflaged objects with the ground truth and the masks of BiRefNet-V2 and seven other methods" width="100%" /></picture></p>
+
+</details>
 
 #### Efficiency
 
@@ -325,11 +443,15 @@ Each number is measured at `1024x1024` input, batch size 1, bf16 mixed precision
 
 The paper lists eleven more methods measured at the same input size and precision. To measure on your own machine:
 
+<details><summary>Commands: parameters and MACs, inference FPS, largest trainable resolution</summary>
+
 ```shell
 python tools/bench_params.py --model BiRefNetV2                            # parameters and MACs
 python tools/bench_fps.py --model BiRefNetV2 --resolutions 1024 --runs 30   # inference FPS
 python tools/bench_max_res_train.py --nproc 1 --train_bs 1                 # largest trainable resolution
 ```
+
+</details>
 
 The records behind the analysis in the paper (efficiency measurements, ablation logs and our re-evaluation of other methods) are in [this Google Drive folder](https://drive.google.com/drive/folders/1jqma0w57FcngEdCpd5_FtWLIPKWzh55T).
 
@@ -350,6 +472,8 @@ We develop and test with Python 3.12 and PyTorch 2.14.
 
 Download the datasets from their official pages and arrange them as below. Every dataset folder holds an `im/` and a `gt/` folder whose files share the same base names (the extensions may differ).
 
+<details><summary>Folder layout of the datasets</summary>
+
 ```
 ${data_root_dir}/
 ├── DIS5K/
@@ -363,6 +487,10 @@ ${data_root_dir}/
     ├── TR-DUTS/  TR-HRSOD/  TR-UHRSD/
     └── TE-DUTS/  TE-HRSOD/  TE-UHRSD/  DUT-OMRON/  DAVIS-S/
 ```
+
+</details>
+
+<details><summary>Each dataset: official page, folders, number of images, paper and data license</summary>
 
 Official pages, where each dataset goes in the layout above, its number of image / ground-truth pairs, its paper and the license of its data:
 
@@ -381,9 +509,15 @@ Official pages, where each dataset goes in the layout above, its number of image
 
 `License of the data` is what the authors of a dataset state for its data, with a link to their statement, or to the official page where they state none.
 
+</details>
+
 #### Paths and settings
 
-All settings live in `configs/`. The ones you need first:
+All settings live in `configs/`.
+
+<details><summary>The settings you need first: data and weights folders, task, training sets, backbone, input size, batch size</summary>
+
+The ones you need first:
 
 | What | Where | Default |
 | :-- | :-- | :-- |
@@ -396,6 +530,10 @@ All settings live in `configs/`. The ones you need first:
 | Input size | `size` in `configs/data.py` | `1024x1024` |
 | Batch size | `global_batch_size` and `batch_size` in `configs/config.py` | 8 in total, split over the GPUs, at most `batch_size` = 4 per GPU (one GPU trains with 4) |
 
+</details>
+
+<details><summary>Where to put the data and the backbone weights</summary>
+
 The simplest setup is to put both folders next to the cloned repo:
 
 ```
@@ -406,6 +544,10 @@ parent_folder/
 ```
 
 If your data lives elsewhere, link the folder that holds `DIS5K/`, `COD/` and `HRSOD/` into place (`mkdir -p parent_folder/datasets/others && ln -s /path/to/that/folder parent_folder/datasets/others/dis`) or set `data_root_dir` in `configs/config.py` to its path; the same goes for `weights_root_dir` in `configs/model.py`.
+
+</details>
+
+<details><summary>DINOv3 backbone weights: when they are needed and how to download them</summary>
 
 Backbone weights are needed only to **train from scratch** and by the benchmark scripts `tools/bench_fps.py`, `tools/bench_params.py` and `tools/bench_max_res.py`. Released checkpoints contain the backbone, so inference and fine-tuning from them do not need the file. The code looks for it at `${weights_root_dir}/DINOv3-timm/<name>.pth`, by default `vit_large_patch16_dinov3.lvd1689m.pth`.
 
@@ -431,6 +573,8 @@ Then move the `.pth` file it writes into `${weights_root_dir}/DINOv3-timm/` (cre
 | H+ | `dino_v3_h_plus` | [`vit_huge_plus_patch16_dinov3.lvd1689m`](https://huggingface.co/timm/vit_huge_plus_patch16_dinov3.lvd1689m) | 3.36 GB |
 | 7B | `dino_v3_7b` | [`vit_7b_patch16_dinov3.lvd1689m`](https://huggingface.co/timm/vit_7b_patch16_dinov3.lvd1689m) | 26.9 GB |
 
+</details>
+
 #### Run
 
 ```shell
@@ -455,10 +599,14 @@ Epochs per task are set in `scripts/train.sh` (DIS5K 50, COD 30, HRSOD 20) and t
 
 #### Fine-tuning on your own data
 
+<details><summary>Steps: put your data in place, register the task, start from a released checkpoint, and train</summary>
+
 1. Put your data under `${data_root_dir}/TASK_NAME/DATASET_NAME/{im,gt}`.
 2. Register the task: add `TASK_NAME` with its test sets and training sets in `configs/task.py`, its epochs in `scripts/train.sh`, its metrics in `scripts/eval.sh`, and its ranking test sets and the result columns that `eval.py` writes for it in `tools/select_best_ckpt.py` (in each file, copy the lines of an existing task and adapt them). `eval.py` writes the `Others` columns of `TASK_TO_FIELD_NAMES` for a task it does not list, so copy those into `tools/select_best_ckpt.py`, or add the task to `TASK_TO_FIELD_NAMES` in `eval.py` and to `sort_scores` in `metrics.py` with one shared column order.
 3. Start from a released checkpoint: set `finetune_weights` in `scripts/train.sh` to its path.
 4. Train as in [Run](#run). If you still have questions, feel free to open an issue.
+
+</details>
 
 <!-- TODO(release): fine-tuning tutorial (notebook / video), as for BiRefNet. -->
 
@@ -475,6 +623,8 @@ The full discussion is in **[docs/DATASETS.md](docs/DATASETS.md)**: every datase
 
 ## Repository Structure
 
+<details><summary>Folder tree, with what each folder holds</summary>
+
 ```
 BiRefNet-V2/
 ├── configs/        # all settings: task, data, model, training, loss
@@ -490,12 +640,38 @@ BiRefNet-V2/
 └── LICENSE
 ```
 
+</details>
+
 
 ## Third-Party Creations
 
 BiRefNet has been built into many applications and extensions by the community (see the [list in the BiRefNet repo](https://github.com/ZhengPeng7/BiRefNet#third-party-creations)). If you build something with BiRefNet-V2, open an issue or a PR and we will be glad to list it here.
 
-<!-- TODO(release): list of BiRefNet-V2 integrations (ComfyUI nodes, ONNX / TensorRT conversions, hosted APIs, ...). -->
+<!-- Gallery: newest first. One entry = one "Thanks" line + one image that shows the tool's own interface running BiRefNet-V2 (no image if there is none); size it with the height attribute only, at most 400, never with width. Entries with less attention go into "Find More", a closed block at the bottom of the gallery block (the <ul> around it only indents it), and move up when they grow. The gallery block is collapsible and open by default (details with the open attribute). -->
+
+<details open><summary>Gallery</summary>
+
++ Thanks [**ComfyUI**](https://github.com/Comfy-Org/ComfyUI): ComfyUI has built-in background removal with BiRefNet-V2 since [v0.48.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.48.0), with no custom node needed, by [Kijai](https://github.com/kijai) and [Comfy-Org](https://github.com/Comfy-Org). See their [tutorial](https://docs.comfy.org/tutorials/utility/remove-background-birefnet-v2), [workflow template](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/utility_birefnet_v2_remove_background.json) and [weights](https://huggingface.co/Comfy-Org/BiRefNet-v2).
+
+  <p align="center"><img height="360" alt="ComfyUI node graph: Load Image, the Remove Background (BiRefNet) node with a BiRefNet-V2 weight file selected, and Preview Image showing the cut-out" src="https://github.com/user-attachments/assets/6448719b-5797-43bb-a28e-9a6ce06b6b83" /></p>
+
+<ul>
+
+<details><summary>Find More</summary>
+
+| Name | What it is | By |
+| :--- | :--- | :--- |
+| [birefnet-v2-dis](https://huggingface.co/creative-graphic-design/birefnet-v2-dis) | Our BiRefNet-V2-DIS5K weights, ported to the model and image-processor classes of `transformers` | [creative-graphic-design](https://huggingface.co/creative-graphic-design) |
+| [BiRefNet-V2_lite-DIS5K-CoreML](https://huggingface.co/BitesBytesLab/BiRefNet-V2_lite-DIS5K-CoreML) | Core ML conversion of BiRefNet-V2_lite-DIS5K for Apple devices | [BitesBytesLab](https://huggingface.co/BitesBytesLab) |
+| [Comfyui-Birefnet-V2-T8](https://github.com/T8mars/Comfyui-Birefnet-V2-T8) | Custom nodes for ComfyUI: soft mask, RGBA cutout and background replacement | [T8mars](https://github.com/T8mars) |
+
+</details>
+
+</ul>
+
+</details>
+
+The community works are listed as their authors describe them; we have not tested them.
 
 
 <!-- Acknowledgement section, hidden for now.
@@ -519,6 +695,34 @@ End of the hidden Acknowledgement section. -->
 Everything we release for BiRefNet-V2 -- the code, the models and the weights -- is under the [MIT License](LICENSE).
 
 Since BiRefNet-V2 uses the DINOv3 weights for its backbone, the use of the released weights must also follow the DINOv3 License; a copy of that license accompanies the checkpoints. The datasets keep the terms of their own authors (see [docs/DATASETS.md](docs/DATASETS.md)).
+
+Whether the released weights may be used commercially is answered in the next section.
+
+
+## Commercial Use of the Released Weights
+
+**Short answer: yes, the released weights may be used commercially**, provided you comply with the [**MIT License**](https://opensource.org/license/mit) and with Meta's [**DINOv3 License**](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md), which covers the DINOv3 backbone embedded in the checkpoints. The DINOv3 License permits commercial use but carries its own use restrictions (e.g., no military use); please read it in full. You do **not** need to comply with, or obtain permission under, the terms of the training datasets, even though some of them are non-commercial / research-only. In our assessment, those terms do not extend to users of the weights, for the following reasons.
+
+#### Why the non-commercial terms of some training datasets do not affect your use of the weights
+
+<details><summary>The three reasons, with their sources</summary>
+
+1. **The weights contain no training data.** They store learned parameters, not copies of the training images or annotations, in whole or in part. The model outputs only a mask / alpha matte for your own input image and cannot reproduce training images. The UK Court of Appeal has held that model weights which do not store copies of the training works are not an "infringing copy" ([*Getty Images v Stability AI* [2026] EWCA Civ 1599](https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1599), dismissing the appeal from [[2025] EWHC 2863 (Ch)](https://caselaw.nationalarchives.gov.uk/ewhc/ch/2025/2863)). Advocate General Szpunar likewise described as far-fetched the inference that reproductions are stored inside a trained model ([CJEU, C-250/25, *Like Company v Google*, Opinion of 3 Nov 2026](https://curia.europa.eu/juris/documents.jsf?num=C-250/25)). A German first-instance court reached a different result for an LLM that memorised and could regurgitate song lyrics ([*GEMA v OpenAI*, LG München I, 42 O 14139/24, 11 Nov 2025](https://www.gesetze-bayern.de/Content/Document/Y-300-Z-GRURRS-B-2025-N-30204); under appeal). That reasoning concerns verbatim memorisation of the works, which a segmentation model does not perform.
+
+2. **Dataset terms bind only those who accept them.** Dataset terms of use are agreements between the dataset providers and the parties who obtained the data under them. If you only use the released weights and never access the datasets, you are not a party to those agreements (privity of contract; e.g. [Art. 1372 of the Italian Civil Code](https://www.brocardi.it/codice-civile/libro-quarto/titolo-ii/capo-v/sezione-i/art1372.html)).
+
+3. **The training was conducted for scientific research.** In the EU, reproductions made by research organisations for text and data mining for scientific research are permitted ([Directive (EU) 2019/790, Art. 3](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L0790); implemented in Italy by [Art. 70-ter of Law 633/1941](https://brocardi.it/legge-diritto-autore/titolo-i/capo-v/sezione-i/art70ter.html)), and contractual terms contrary to this exception are unenforceable ([Directive (EU) 2019/790, Art. 7(1)](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L0790)). Creative Commons 4.0 licenses likewise do not apply where a copyright exception or limitation applies ([CC 4.0 legal code, Sec. 2(a)(2)](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en); see also [CC's guidance on AI training](https://creativecommons.org/using-cc-licensed-works-for-ai-training-2/)).
+
+</details>
+
+#### What this does not cover
+
+- **The datasets themselves.** They are not part of this release. If you want to use any training dataset directly (e.g. to fine-tune or retrain), obtain it from its official source and comply with its own terms, which may prohibit commercial use.
+- **Your outputs and deployment.** You remain responsible for how you use the model and its outputs, and for complying with the laws applicable to your product and jurisdiction.
+
+#### Disclaimer
+
+The above is the author's own assessment of the law as of December 2026, provided in good faith for your information. It is **not legal advice**, and the author accepts **no legal liability** for any use of the weights or for any reliance on this notice. The weights are provided "AS IS", without warranty of any kind, as stated in the MIT License. If your commercial use carries significant risk, please consult your own legal counsel.
 
 
 ## Citation

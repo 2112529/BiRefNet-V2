@@ -1,6 +1,6 @@
 # Datasets of BiRefNet-V2
 
-What a segmentation model has seen decides where its numbers can be trusted and what it may be used for. This document lists the datasets of BiRefNet-V2, for training and for evaluation: what each family of weights is trained on, every dataset of the general-use pool with its size, image resolution, kind of masks, paper and license, how that pool is filtered, which datasets evaluate which model, and what the dataset terms imply.
+What a segmentation model has seen decides where its numbers can be trusted. This document lists the datasets of BiRefNet-V2, for training and for evaluation: what each family of weights is trained on, every dataset of the general-use pool with its size, image resolution, kind of masks, paper and license, how that pool is filtered, which datasets evaluate which model, and licensing.
 
 - [1. Two families of weights](#1-two-families-of-weights)
 - [2. General-use models](#2-general-use-models)
@@ -199,7 +199,7 @@ Each model follows the standard protocol of its task. The names in the last two 
 + **Backbone**: the checkpoints contain DINOv3 weights, which are distributed under the DINOv3 License.
 + **Datasets**: every dataset keeps the terms set by its own authors, and these terms differ: some datasets allow commercial use, several are released for non-commercial research only, and some state no terms at all. Please obtain each dataset from its official page and read its terms there. What the authors of each dataset state is listed in the column `License of the data` of the two pool tables in [Section 2.1](#21-training-pool) and of the last table of [Section 3](#3-benchmark-models).
 
-If you plan to use a general-use model commercially, check the terms of the datasets it was trained on; the list of datasets will be given with each weight for exactly this reason.
+**Commercial use of the released weights** is covered in [Commercial Use of the Released Weights](../README.md#commercial-use-of-the-released-weights) of the README. If you want to use any training dataset directly (e.g. to fine-tune or retrain), obtain it from its official source and comply with its own terms, which may prohibit commercial use.
 
 <!-- TODO(release): re-check the column License of the data of Section 2.1 on the official pages when the general-use weights are released. -->
 
