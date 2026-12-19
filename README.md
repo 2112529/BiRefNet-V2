@@ -763,3 +763,7 @@ The above is the author's own assessment of the law as of December 2026, provide
 ## Contact
 
 Any questions, discussions, or even complaints: feel free to open an issue here (recommended) or send an e-mail to zhengpeng0108@gmail.com. You can also join the Discord Group (https://discord.gg/d9NN5sgFrq) if you want to talk a lot publicly.
+
+## S+ segmentation and matting experiments
+
+See [S+ training, ablations, inference and evaluation](docs/SPLUS_MATTING.md) for the optional dual head and RGB refinement branch.
