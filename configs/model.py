@@ -2,7 +2,9 @@ import os
 
 
 class ConfigModel:
-    def __init__(self, base) -> None:
+    def __init__(self, base, backbone=None) -> None:
+        self.dual_head = False
+        self.hr_refine = False
         self.ms_supervision = True
 
         # Outward Reference (OR) strategy selector.
@@ -87,7 +89,7 @@ class ConfigModel:
         self.act = ['GELU', 'ReLU'][0]
 
         # Backbone settings
-        self.bb = [
+        self.bb = backbone or [
             'vgg16', 'vgg16bn', 'resnet50',
 
             'pvt_v2_b5', 'pvt_v2_b2',

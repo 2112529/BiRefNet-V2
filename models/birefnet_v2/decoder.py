@@ -6,6 +6,7 @@ from ..modules.decoder_blocks import DEC_BLK_REGISTRY
 from ..modules.utils import image2patches, get_patch_channels
 from ..modules.layers import SimpleConvs, LAT_BLK_REGISTRY, SGG_REGISTRY
 from ..outward_ref import build_or
+from .matting import DetailRefiner
 from configs.config import config
 
 
@@ -121,6 +122,11 @@ class Decoder(nn.Module):
         in_ch_out = dec_blk_out_channels[3] + (ipt_blk_out_channels[4] if self.config.dec_ipt else 0)
         self.conv_out1 = nn.Sequential(nn.Conv2d(in_ch_out, 1, 1, 1, 0))
 
+        if self.config.hr_refine and not self.config.dual_head:
+            raise ValueError('hr_refine requires dual_head')
+        self.alpha_head = nn.Conv2d(in_ch_out, 1, 1) if self.config.dual_head else None
+        self.refiner = DetailRefiner(dec_blk_out_channels[3]) if self.config.hr_refine else None
+
         if self.config.ms_supervision:
             self.conv_ms_spvns = nn.ModuleList([
                 nn.Conv2d(dec_blk_out_channels[i], 1, 1, 1, 0)
@@ -133,7 +139,7 @@ class Decoder(nn.Module):
         )
 
 
-    def forward(self, features, or_ctx=None):
+    def forward(self, features, or_ctx=None, *, return_heads=False, original=None, seg_only=False):
         x, x1, x2, x3, x4 = features
         collected_or_auxes = [] if self.or_module is not None else None
 
@@ -163,7 +169,7 @@ class Decoder(nn.Module):
             curr_output = self.decoder_blocks[stage_idx](curr_feat)
 
             m_out = None
-            if self.config.ms_supervision and self.training:
+            if self.config.ms_supervision and self.training and not return_heads:
                 m_out = self.conv_ms_spvns[stage_idx](curr_output)
 
             if self.or_module is not None:
@@ -173,7 +179,7 @@ class Decoder(nn.Module):
                 if aux is not None:
                     collected_or_auxes.append(aux)
 
-            if self.config.ms_supervision and self.training:
+            if self.config.ms_supervision and self.training and not return_heads:
                 outs.append(m_out)
 
             prev_output = curr_output
@@ -188,9 +194,9 @@ class Decoder(nn.Module):
             inward_ref = self.inward_refs['3'](patches_batch, curr_feat.shape[2:], curr_feat)
             curr_feat = torch.cat((curr_feat, inward_ref), 1)
 
-        curr_output = self.decoder_blocks[3](curr_feat)
+        shallow = self.decoder_blocks[3](curr_feat)
 
-        curr_output = F.interpolate(curr_output, size=x.shape[2:], mode='bilinear', align_corners=True)
+        curr_output = F.interpolate(shallow, size=x.shape[2:], mode='bilinear', align_corners=True)
 
         if self.config.dec_ipt and '4' in self.inward_refs:
             patches_batch = image2patches(x, patch_ref=curr_output, transformation=self.ipt_transformation, overlap=self.overlap) if self.split else x
@@ -203,6 +209,17 @@ class Decoder(nn.Module):
             p1_out, aux = self.or_module.forward_final(p1_out, or_ctx, self.training, image=x)
             if aux is not None:
                 collected_or_auxes.append(aux)
+
+        if return_heads:
+            result = {'seg': p1_out}
+            if self.alpha_head is not None and not seg_only:
+                coarse = self.alpha_head(curr_output)
+                result['coarse_alpha'] = coarse
+                result['alpha'] = coarse
+                if self.refiner is not None:
+                    rgb = x if original is None else original.to(dtype=x.dtype)
+                    result['alpha'] = self.refiner(rgb, shallow, coarse)
+            return result
 
         outs.append(p1_out)
 

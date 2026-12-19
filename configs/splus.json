@@ -1,0 +1,6 @@
+{
+  "size": 512,
+  "dual_head": true,
+  "hr_refine": false,
+  "detail_size": 0
+}

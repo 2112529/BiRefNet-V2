@@ -78,7 +78,7 @@ class BiRefNetV2(
             return t
         return F.interpolate(t, size=target_hw, mode='bilinear', align_corners=True)
 
-    def forward(self, x, gts=None):
+    def forward(self, x, gts=None, *, return_heads=False, original=None, seg_only=False):
         cfg = self.config
         # Dynamic-size training runs every branch at the batch's own (H, W); inference keeps the config sizes.
         dynamic_training = self.training and cfg.dynamic_size is not None
@@ -97,11 +97,16 @@ class BiRefNetV2(
         features = [x_ir, x1, x2, x3, x4]
 
         or_ctx = None
-        if self.training and self.decoder.or_module is not None:
+        if self.training and not return_heads and self.decoder.or_module is not None:
             x_or = x if dynamic_training else self._resize_to(x, cfg.or_size)
             gts_or = gts if dynamic_training else self._resize_to(gts, cfg.or_size)
             or_ctx = self.decoder.or_module.prepare(x_or, gts_or, training=True)
 
+        if return_heads:
+            # Named logits for joint training/inference. Preserve the official
+            # list contract (including MS/OR auxiliary outputs) by default.
+            return self.decoder(features, return_heads=True, seg_only=seg_only,
+                                original=x if original is None else original)
         decoder_out = self.decoder(features, or_ctx=or_ctx)
 
         if self.training:
