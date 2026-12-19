@@ -68,7 +68,7 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 - [[News]](#news-newspaper)
 - [[What Is New in V2]](#what-is-new-in-v2)
 - [[Quick Start]](#quick-start): [Hugging Face](#load-birefnet-v2-from-hugging-face) · [Your own image](#run-a-released-checkpoint-on-your-own-image) · [Batch inference](#batch-inference-on-folders-file-lists-and-videos) · [ONNX](#onnx-runtime-and-transformersjs) · [ComfyUI](#comfyui) · [Online demo](#online-demo)
-- [[Model Zoo]](#model-zoo): [General use](#models-for-general-use-in-practical-applications) · [Paper benchmarks](#models-in-the-paper-for-comparison-on-benchmarks) · [Ready-to-use formats](#ready-to-use-formats-of-the-models-on-hugging-face) · [Backbone scaling](#backbone-scaling-dis5k)
+- [[Model Zoo]](#model-zoo): [Standard and lite](#standard-and-lite-models-speed-and-gpu-memory) · [General use](#models-for-general-use-in-practical-applications) · [Paper benchmarks](#models-in-the-paper-for-comparison-on-benchmarks) · [Ready-to-use formats](#ready-to-use-formats-of-the-models-on-hugging-face) · [Backbone scaling](#backbone-scaling-dis5k)
 - [[Results]](#results): [Practical applications](#results-in-practical-applications) · [Quantitative](#quantitative-results-on-benchmarks) · [Qualitative](#qualitative-results) · [Efficiency](#efficiency)
 - [[Usage]](#usage): [Environment setup](#environment-setup) · [Dataset preparation](#dataset-preparation) · [Paths and settings](#paths-and-settings) · [Run](#run) · [Fine-tuning](#fine-tuning-on-your-own-data)
 - [[Datasets]](#datasets)
@@ -112,11 +112,11 @@ BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNe
 
 </details>
 
-What this buys in practice (all numbers from the paper; `1024x1024` input, bf16, batch size 1, a single RTX 5090 unless stated):
+What this buys in practice (all numbers from the paper; `1024x1024` input, bf16 mixed precision, batch size 1, a single RTX 5090 unless stated):
 
 + **Accuracy.** [DIS5K](https://xuebinqin.github.io/dis/index.html) (DIS-TE1~4): maxF `.896 -> .936`, HCE `916 -> 736`.
 + **Training cost.** 50 epochs on DIS5K instead of 600; a training step fits in `6.5 GB` of GPU memory at batch size 1 (`11.4 GB` at batch size 2).
-+ **Inference.** `18.4 FPS` with a `3.2 GB` peak memory footprint (BiRefNet: `15.3 FPS`, `3.5 GB`).
++ **Inference.** `18.4 FPS` with a `3.2 GB` peak memory footprint (BiRefNet: `15.3 FPS`, `3.5 GB`). The code here runs inference with bf16 weights instead, which is faster and needs less memory: see [Standard and lite models](#standard-and-lite-models-speed-and-gpu-memory).
 + **Native high resolution.** A 32 GB GPU trains at up to `2432x2432` and infers at up to `3968x3968`; a 268 GB GPU trains at up to `7552x7552`.
 + **One decoder, five encoder sizes.** From DINOv3-S+ (35M parameters, `34.1 FPS`) to DINOv3-7B (6.7B parameters); see [Backbone scaling](#backbone-scaling-dis5k).
 
@@ -128,9 +128,12 @@ What this buys in practice (all numbers from the paper; `1024x1024` input, bf16,
 ```python
 from transformers import AutoModelForImageSegmentation
 model = AutoModelForImageSegmentation.from_pretrained('ZhengPeng7/BiRefNet-V2-DIS5K', trust_remote_code=True)
+model.bfloat16().to('cuda').eval()   # inference on a GPU; on a CPU and for training, leave out .bfloat16()
 ```
 
 This needs no clone of this repo: the model code and the weights come from the Hub, nothing else is downloaded, and the outputs are the same as those of the code here with the corresponding checkpoint. The models on the Hub are gathered in [this collection](https://huggingface.co/collections/ZhengPeng7/birefnet-v2) and linked from the [Model Zoo](#model-zoo); the model card of each gives a complete example on one image.
+
+`.bfloat16()` makes the whole network run in bf16: on an RTX 5090 at `1024x1024`, 41.7 ms per image and 1.8 GiB of GPU memory, against 49.6 ms and 3.1 GiB without it (float32 weights under bf16 autocast); [Standard and lite models](#standard-and-lite-models-speed-and-gpu-memory) gives both model sizes at three input sizes. On DIS-VD and DIS-TE1~4, no score of the two DIS5K models changes by more than `.0006` (HCE, measured for the default model on DIS-TE1~3: by at most `0.2%`). Leave it out on a CPU, where bf16 can be ten times slower, and for training: at a fine-tuning learning rate, most optimizer steps are too small to change a bf16 weight.
 
 #### Run a released checkpoint on your own image
 
@@ -150,7 +153,7 @@ from utils import check_state_dict
 model = BiRefNetV2(bb_pretrained=False)
 state_dict = torch.load('BiRefNet-V2-DIS-epoch_32.pth', map_location='cpu', weights_only=True)
 model.load_state_dict(check_state_dict(state_dict))
-model.to('cuda').eval()
+model.bfloat16().to('cuda').eval()   # inference on a GPU; on a CPU and for training, leave out .bfloat16()
 
 image = Image.open('your_image.jpg').convert('RGB')
 transform = transforms.Compose([
@@ -160,8 +163,8 @@ transform = transforms.Compose([
 ])
 inputs = transform(image).unsqueeze(0).to('cuda')
 
-with torch.no_grad(), torch.autocast(device_type='cuda', dtype=torch.bfloat16):
-    pred = model(inputs)[-1].float().sigmoid()   # 1 x 1 x H x W, values in [0, 1]
+with torch.no_grad():
+    pred = model(inputs)[-1].float().sigmoid()   # 1 x 1 x H x W, values in [0, 1]; .float() goes before .sigmoid()
 
 mask = transforms.functional.to_pil_image((pred[0] * 255).round().byte().cpu()).resize(image.size)
 mask.save('your_image_mask.png')
@@ -186,12 +189,12 @@ python tutorials/batch_inference.py --ckpt BiRefNet-V2-DIS-epoch_32.pth --inputs
 
 <details><summary>Output files, the timing report, and the options --size, --batch_size and --compile</summary>
 
-- Images give PNG masks and videos give MP4 mask videos, at the original size and frame rate. The masks are the same as those of `inference.py`.
+- Images give PNG masks and videos give MP4 mask videos, at the original size and frame rate. The masks are the same as those of `inference.py`: on a GPU the network runs in bf16, on a CPU in float32.
 - When two inputs would get the same result name (two `img.jpg` in a list, or `img.jpg` and `img.png` in one folder), the later one gets `_1`, `_2`, ...
 - At the end, a report is printed and saved next to the results (`inference_report.md` / `.json`): the time per image or video frame for the whole loop (reading, preprocessing, forward, postprocessing, saving) and for the model forward alone, the peak GPU memory, and the machine (CPU, memory, GPU, driver and software versions).
 - `--size W H` sets the size the model works at (both multiples of 32; default `1024 1024`, from `configs/data.py`), e.g. `--size 1088 1440` for portrait photos.
-- `--batch_size N` puts N images (or video frames) into one forward. The default 1 keeps the masks identical to `inference.py`. On an H200, a batch of 4 cut the forward time per image by 9% at `1024x1024` and 47% at `512x512`; on an RTX 2000 Ada, batches were not faster. With N = 4, about 1.4% of the mask pixels change slightly (0.02% cross the 0.5 threshold), and the peak GPU memory at `1024x1024` grows from 3.0 to 8.7 GB.
-- `--compile` runs the model through `torch.compile`. After a one-off compilation (the first time about 100 s on an RTX 2000 Ada and about 55 s on an H200; less once PyTorch has cached the compiled kernels), the forward takes about a third less time on the RTX 2000 Ada (340 -> 219 ms per image at `1024x1024`) and about half on the H200 (36.6 -> 18.8 ms), so it pays off from about 1000 images on the former and about 3000 on the latter. Up to 2% of the mask pixels then change slightly, and about 0.02% cross the 0.5 threshold.
+- `--batch_size N` puts N images (or video frames) into one forward. With the default 1, a mask does not depend on the other inputs; with N = 4, about 1.7% of the mask pixels change slightly (0.02% cross the 0.5 threshold). On an RTX 5090 at `1024x1024`, a batch of 8 takes 2% less time per image than single images with the standard model (40.7 against 41.7 ms) and 10% less with the lite model (16.6 against 18.4 ms), and the peak GPU memory grows from 1.8 to 9.9 GiB and from 1.2 to 9.2 GiB.
+- `--compile` runs the model through `torch.compile`. After a one-off compilation (on an RTX 5090, 50 to 80 s the first time; less once PyTorch has cached the compiled kernels), the forward at `1024x1024` takes 24% less time with the standard model (41.7 -> 31.5 ms per image) and 38% less with the lite model (18.4 -> 11.4 ms), so it pays off from about 7,000 and 7,500 images. Up to 2% of the mask pixels then change slightly, and about 0.03% cross the 0.5 threshold.
 
 </details>
 
@@ -260,6 +263,19 @@ All the checkpoints, prediction maps and logs are in one [Google Drive folder](h
 
 For commercial use of the released weights, see [Commercial Use of the Released Weights](#commercial-use-of-the-released-weights).
 
+#### Standard and lite models: speed and GPU memory
+
+| | [BiRefNet-V2-DIS5K](https://huggingface.co/ZhengPeng7/BiRefNet-V2-DIS5K) | [BiRefNet-V2_lite-DIS5K](https://huggingface.co/ZhengPeng7/BiRefNet-V2_lite-DIS5K) | [BiRefNet-DIS5K](https://huggingface.co/ZhengPeng7/BiRefNet-DIS5K) (FP16) |
+| :-- | :-: | :-: | :-: |
+| Backbone | DINOv3-L | DINOv3-S+ | Swin-L |
+| Parameters (trainable / all) | 84.9M / 312M | **16.2M** / **35.4M** | 220M / 220M |
+| DIS-TE1~4: maxF ↑ / HCE ↓ | **.936** / **736** | .911 / 792 | .896 / 916 |
+| FPS / peak GPU memory, `1024x1024` | 24.0 / 1.8 GiB | **54.3** / **1.2 GiB** | 27.2 / 1.6 GiB |
+| FPS / peak GPU memory, `2048x2048` | 4.06 / 5.3 GiB | **11.8** / **4.7 GiB** | 7.32 / 5.0 GiB |
+| FPS / peak GPU memory, `4096x4096` | 0.430 / 19.2 GiB | 1.66 / **18.3 GiB** | **1.68** / 18.8 GiB |
+
+Measured on an RTX 5090 (32 GB) with PyTorch 2.14.1, batch size 1 and, for BiRefNet-V2, bf16 weights (`.bfloat16()`, which is how the code here runs inference on a GPU). FPS counts the model forward alone, from the median of 20 runs (10 at `2048x2048` and 7 at `4096x4096`); the peak GPU memory is the most GPU memory PyTorch allocated during the forward, weights included. With float32 weights under bf16 autocast instead, the same GPU runs BiRefNet-V2-DIS5K at 20.2 FPS with 3.1 GiB and BiRefNet-V2_lite-DIS5K at 40.5 FPS with 2.0 GiB at `1024x1024`, and runs out of memory at `4096x4096`. The COD and HRSOD models share the architecture of BiRefNet-V2-DIS5K, so their speed and memory are the same.
+
 #### Models for general use in practical applications
 
 *Not available yet.* Training BiRefNet-V2 for general use means a much larger data pool than any benchmark (described, with its filtering, in [docs/DATASETS.md](docs/DATASETS.md)), and that requires GPU resources beyond what we currently have.
@@ -280,7 +296,7 @@ Every entry comes as a bundle: the checkpoint (bf16 state dict, 625 MB, backbone
 | HRSOD | [HRSOD-TR](https://github.com/yi94code/HRSOD), [UHRSD-TR](https://github.com/iCVTEAM/PGNet) | DINOv3-L | `BiRefNet-V2-HRSOD_HU-epoch_16.pth` | $S_m$ `.980` ([DAVIS-S](https://github.com/yi94code/HRSOD)), `.968` ([HRSOD-TE](https://github.com/yi94code/HRSOD)), `.959` ([UHRSD-TE](https://github.com/iCVTEAM/PGNet)) | [GitHub](https://github.com/ZhengPeng7/BiRefNet-V2/releases/download/weights/BiRefNet-V2-HRSOD_HU-epoch_16.pth) / [Google Drive](https://drive.google.com/drive/folders/1Pw8_s1GpTRj1UhBedQUvVYUEB7GXNFDu) |
 | HRSOD | [DUTS-TR](https://saliencydetection.net/duts/), [HRSOD-TR](https://github.com/yi94code/HRSOD), [UHRSD-TR](https://github.com/iCVTEAM/PGNet) | DINOv3-L | `BiRefNet-V2-HRSOD_DHU-epoch_16.pth` | $S_m$ `.979` ([DAVIS-S](https://github.com/yi94code/HRSOD)), `.968` ([HRSOD-TE](https://github.com/yi94code/HRSOD)), `.960` ([UHRSD-TE](https://github.com/iCVTEAM/PGNet)) | [GitHub](https://github.com/ZhengPeng7/BiRefNet-V2/releases/download/weights/BiRefNet-V2-HRSOD_DHU-epoch_16.pth) / [Google Drive](https://drive.google.com/drive/folders/1IAq5a4s9jKqIpM7djJsrtWC6kmDLpDBw) / [Hugging Face](https://huggingface.co/ZhengPeng7/BiRefNet-V2-HRSOD) |
 
-> The prediction maps are the first-hand source of the paper's numbers: evaluating them against the ground truth reproduces every reported digit. Re-running inference on a different GPU does not reproduce the maps byte for byte; in our own check the scores moved by about `.001`.
+> The prediction maps are the first-hand source of the paper's numbers: evaluating them against the ground truth reproduces every reported digit. They were made with float32 weights under bf16 autocast, which is `bf16_inference = False` in `configs/config.py`. Re-running inference on a different GPU does not reproduce the maps byte for byte; in our own check the scores moved by about `.001`.
 
 #### Ready-to-use formats of the models on Hugging Face
 
@@ -299,7 +315,7 @@ The same decoder and training recipe with five DINOv3 sizes.
 
 <details><summary>The five sizes: parameters, TMACs, FPS, peak memory, scores and downloads; loading a non-default size</summary>
 
-Each row is the best checkpoint of that size; these bundles contain the checkpoint, its prediction maps, the evaluation logs and the training log. Peak memory is the peak GPU memory allocated during inference at `1024x1024`, batch size 1, bf16 mixed precision (`tools/bench_fps.py` reports it).
+Each row is the best checkpoint of that size; these bundles contain the checkpoint, its prediction maps, the evaluation logs and the training log. Peak memory is the peak GPU memory allocated during inference at `1024x1024`, batch size 1, bf16 mixed precision (`tools/bench_fps.py` reports it). FPS and peak memory are both measured with float32 weights; for bf16 weights, which is how the code here runs inference, see [Standard and lite models](#standard-and-lite-models-speed-and-gpu-memory).
 
 | DINOv3 | Checkpoint | Params: total (trainable), M | TMACs | FPS | Peak memory (GB) | DIS-TE1~4: maxF / HCE | DIS-VD: maxF / HCE | Download |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -430,7 +446,7 @@ COD, all four samples from COD10K-TE.
 
 #### Efficiency
 
-Each number is measured at `1024x1024` input, batch size 1, bf16 mixed precision, on a single RTX 5090.
+Each number is measured at `1024x1024` input, batch size 1, bf16 mixed precision, on a single RTX 5090. These are the paper's measurements; with bf16 weights, which is how the code here runs inference, BiRefNet-V2 is faster and needs less memory: see [Standard and lite models](#standard-and-lite-models-speed-and-gpu-memory).
 
 | Method | Params (M) | Trainable (M) | FPS ↑ | Peak memory (GB) ↓ |
 | :--- | :---: | :---: | :---: | :---: |
@@ -525,6 +541,7 @@ The ones you need first:
 | Backbone | `bb` in `configs/model.py` | `dino_v3_l` |
 | Input size | `size` in `configs/data.py` | `1024x1024` |
 | Batch size | `global_batch_size` and `batch_size` in `configs/config.py` | 8 in total, split over the GPUs, at most `batch_size` = 4 per GPU (one GPU trains with 4) |
+| Precision of inference on a GPU | `bf16_inference` in `configs/config.py` | `True`: bf16 weights, without autocast. `False`: float32 weights under bf16 autocast, as for the released prediction maps |
 
 </details>
 
@@ -599,7 +616,7 @@ Epochs per task are set in `scripts/train.sh` (DIS5K 50, COD 30, HRSOD 20) and t
 
 1. Put your data under `${data_root_dir}/TASK_NAME/DATASET_NAME/{im,gt}`.
 2. Register the task: add `TASK_NAME` with its test sets and training sets in `configs/task.py`, its epochs in `scripts/train.sh`, its metrics in `scripts/eval.sh`, and its ranking test sets and the result columns that `eval.py` writes for it in `tools/select_best_ckpt.py` (in each file, copy the lines of an existing task and adapt them). `eval.py` writes the `Others` columns of `TASK_TO_FIELD_NAMES` for a task it does not list, so copy those into `tools/select_best_ckpt.py`, or add the task to `TASK_TO_FIELD_NAMES` in `eval.py` and to `sort_scores` in `metrics.py` with one shared column order.
-3. Start from a released checkpoint: set `finetune_weights` in `scripts/train.sh` to its path.
+3. Start from a released checkpoint: set `finetune_weights` in `scripts/train.sh` to its path. The checkpoints store bf16 weights, and `train.py` trains a float32 copy of them. In your own training code, do the same (`model.float()`): at a learning rate of 1e-4, one step would leave about 80% of the decoder weights unchanged if they were stored in bf16.
 4. Train as in [Run](#run). If you still have questions, feel free to open an issue.
 
 </details>

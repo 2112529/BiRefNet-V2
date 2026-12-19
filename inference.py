@@ -19,7 +19,7 @@ from configs.config import config
 
 mixed_dtype = {'fp16': torch.float16, 'bf16': torch.bfloat16}.get(config.mixed_precision)
 
-autocast_ctx = torch.amp.autocast(device_type='cuda', dtype=mixed_dtype) if mixed_dtype else nullcontext()
+autocast_ctx = torch.amp.autocast(device_type='cuda', dtype=mixed_dtype) if mixed_dtype and not config.bf16_inference else nullcontext()
 
 
 def read_gt_sizes(label_paths, max_workers=16):
@@ -102,6 +102,8 @@ def main(args):
             print(f'Undefined model: {config.model}.')
         return
     model = model.to(device)
+    if config.bf16_inference and device.type == 'cuda':
+        model = model.bfloat16()
     base_model = model
     weights_lst = sorted(
         glob(os.path.join(args.ckpt_folder, '*.pth')) if args.ckpt_folder else [args.ckpt],

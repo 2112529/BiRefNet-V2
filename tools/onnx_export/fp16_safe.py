@@ -171,12 +171,12 @@ def _forward_any_precision(self, x):
 
 
 def make_fp16_safe(model, scales=None):
-    """A rescaled copy of `model` that computes the same function and can run in float16 (call .half() on it).
+    """A rescaled float32 copy of `model` that computes the same function and can run in float16 (call .half() on it).
     scales: from choose_scales; by default the `fp16_rescaling` entry of the model's config.json."""
     scales = scales or getattr(model.config, 'fp16_rescaling', None)
     if not scales:
         raise ValueError('no rescaling factors: pass `scales`, or compute them with `python fp16_safe.py`')
-    model = copy.deepcopy(model)
+    model = copy.deepcopy(model).float()   # after model.bfloat16(), the rescaling would round
     rescale_backbone(model, scales['backbone_residual_stream'])
     pairs = conv_layernorm_pairs(model)
     for name, t in scales['conv_before_layernorm'].items():

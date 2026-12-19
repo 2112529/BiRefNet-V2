@@ -6,7 +6,8 @@ Inputs, two ways:
   - a list of files (several paths, or one .txt file with one path per line): the results go flat into
     tutorials/pred_results/, and a file name that an earlier input already took gets _1, _2, ...
 Images give PNG masks and videos give MP4 mask videos, both at the original size (videos keep the frame rate).
-Preprocessing and postprocessing equal those of inference.py, so the masks equal the repo's evaluation pipeline.
+Preprocessing, precision and postprocessing equal those of inference.py, so the masks are the same: on a GPU the network
+runs in bf16 (bf16_inference in configs/config.py), on a CPU in float32.
 
 At the end, a report with two timings is printed and saved next to the results (inference_report.md / .json):
   - end-to-end: wall time of the whole loop (reading, preprocessing, forward, postprocessing, saving) / items;
@@ -116,8 +117,12 @@ def collect_jobs(inputs):
 
 
 def load_model(ckpt, device):
+    """The model ready for inference: bf16 weights on a GPU if config.bf16_inference (faster, about 40% less memory);
+    float32 ones on a CPU, where bf16 can be several times slower."""
     model = BiRefNetV2(bb_pretrained=False)
     model.load_state_dict(check_state_dict(torch.load(ckpt, map_location='cpu', weights_only=True)))
+    if torch.device(device).type == 'cuda' and config.bf16_inference:
+        model = model.bfloat16()
     return model.to(device).eval()
 
 
@@ -144,11 +149,15 @@ class Predictor:
 
     def __init__(self, model, device):
         self.model, self.device = model, torch.device(device)
+        self.cuda = self.device.type == 'cuda'
+        # Autocast is for float32 weights on a GPU only: bf16 weights need none, and a CPU can be several times slower in it.
+        weights_dtype = next(model.parameters()).dtype
         dtype = {'fp16': torch.float16, 'bf16': torch.bfloat16}.get(config.mixed_precision)
-        self.autocast = (lambda: torch.autocast(self.device.type, dtype=dtype)) if dtype else nullcontext
+        use_autocast = dtype is not None and self.cuda and weights_dtype == torch.float32
+        self.autocast = (lambda: torch.autocast('cuda', dtype=dtype)) if use_autocast else nullcontext
+        self.precision = f'{config.mixed_precision} autocast' if use_autocast else str(weights_dtype).removeprefix('torch.')
         self.mean = torch.tensor([0.485, 0.456, 0.406], device=self.device).view(1, 3, 1, 1)
         self.std = torch.tensor([0.229, 0.224, 0.225], device=self.device).view(1, 3, 1, 1)
-        self.cuda = self.device.type == 'cuda'
         self.reset_timer()
 
     def reset_timer(self):
@@ -362,12 +371,12 @@ def machine_info(device):
 def run(inputs, ckpt=None, model=None, device=None, num_workers=None, compile=None, size=None, batch_size=1):
     """Predict all inputs, then print and save the report; returns the report as a dict.
     `ckpt` is loaded unless `model` (from load_model) is passed; it also names the checkpoint in the report.
-    compile: torch.compile the model (default: config.compile_inference). Forward per image at 1024x1024 after a
-    one-off compilation: RTX 2000 Ada 219 vs 340 ms (about 100 s to compile), H200 18.8 vs 36.6 ms (about 55 s),
-    so it pays off from about 1000 / 3000 images; up to 2% of the mask pixels then change slightly.
+    compile: torch.compile the model (default: config.compile_inference). Forward per image at 1024x1024 on an RTX 5090
+    after a one-off compilation of 50-80 s: 31.5 vs 41.7 ms (standard model), 11.4 vs 18.4 ms (lite model), so it
+    pays off from about 7,000 / 7,500 images; up to 2% of the mask pixels then change slightly.
     size: (W, H) the model works at, both multiples of 32 (default: `size` in configs/data.py).
-    batch_size: images (or video frames) per forward. 1 keeps the masks identical to inference.py; 4 changes about
-    1.4% of the mask pixels slightly, needs more GPU memory and is faster on large GPUs only (see the README)."""
+    batch_size: images (or video frames) per forward. With 1, a mask does not depend on the other inputs; 4 changes
+    about 1.7% of the mask pixels slightly and needs more GPU memory, for little or no speed-up (see the README)."""
     if batch_size < 1:
         raise ValueError(f'batch_size must be at least 1, got {batch_size}')
     device = torch.device(device or ('cuda' if torch.cuda.is_available() else 'cpu'))
@@ -402,7 +411,7 @@ def run(inputs, ckpt=None, model=None, device=None, num_workers=None, compile=No
         'inputs': {'mode': mode, 'given': [str(p) for p in ([inputs] if isinstance(inputs, (str, Path)) else inputs)],
                    'images': len(image_jobs), 'videos': len(video_jobs), 'output_folder': out_root},
         'settings': {'checkpoint': str(ckpt) if ckpt else 'model passed in', 'device': str(device),
-                     'precision': f'{config.mixed_precision} autocast', 'input_size': f'{size_wh[0]}x{size_wh[1]}',
+                     'precision': predictor.precision, 'input_size': f'{size_wh[0]}x{size_wh[1]}',
                      'batch_size': batch_size, 'compile': compile, 'image_loader_workers': num_workers, 'warm_up_s': warm_up_s},
         'machine': machine_info(device),
         'images': images, 'videos': videos,
@@ -486,7 +495,7 @@ if __name__ == '__main__':
     ap.add_argument('--size', type=int, nargs=2, metavar=('W', 'H'), default=None,
                     help='size the model works at, both multiples of 32 (default: size in configs/data.py)')
     ap.add_argument('--batch_size', type=int, default=1,
-                    help='images (or video frames) per forward; 1 (default) keeps the masks identical to inference.py')
+                    help='images (or video frames) per forward; with 1 (default), a mask does not depend on the other inputs')
     args = ap.parse_args()
     run(args.inputs if len(args.inputs) > 1 else args.inputs[0], ckpt=args.ckpt, device=args.device,
         num_workers=args.num_workers, compile=args.compile or None, size=args.size, batch_size=args.batch_size)

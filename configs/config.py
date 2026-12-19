@@ -19,6 +19,9 @@ class Config:
         # inference.py and tutorials/batch_inference.py. Compiled preds are not byte-identical to eager (~.001 metric drift)
         # -> keep off for evals; auto-off at variable resolution (--resolution None).
         self.compile_inference = False
+        # inference.py and tutorials/batch_inference.py on a GPU. True: bf16 weights, no autocast (faster, about 40% less memory).
+        # False: float32 weights under autocast, as for the released prediction maps.
+        self.bf16_inference = self.mixed_precision == 'bf16'
         self.precisionHigh = True
 
         # Root of datasets/ and weights/: the nearest folder holding datasets/others/dis, from the folder

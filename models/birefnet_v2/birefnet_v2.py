@@ -54,6 +54,15 @@ class BiRefNetV2(
                         continue  # unfrozen block: all params trainable
                     value.requires_grad = False
 
+    def _apply(self, fn, *args, **kwargs):
+        # A cast to bf16 keeps the RoPE periods of DINOv3 in float32, as timm itself does from 1.0.31 on.
+        super()._apply(fn, *args, **kwargs)
+        rope = getattr(getattr(self.bb, 'model', None), 'rope', None)
+        if rope is not None and rope.periods.dtype == torch.bfloat16:
+            rope.periods = rope.periods.float()
+            rope.init_non_persistent_buffers()
+        return self
+
     def forward_enc(self, x):
         if self.config.bb in ['vgg16', 'vgg16bn', 'resnet50']:
             x1 = self.bb.conv1(x); x2 = self.bb.conv2(x1); x3 = self.bb.conv3(x2); x4 = self.bb.conv4(x3)
@@ -77,6 +86,8 @@ class BiRefNetV2(
         # short-circuits to identity.
         x_bb = x if dynamic_training else self._resize_to(x, cfg.size)
         x_ir = x if dynamic_training else self._resize_to(x, cfg.ir_size)
+        if self.decoder.conv_out1[0].weight.dtype == torch.bfloat16:   # model.bfloat16() takes a float32 image as it is
+            x_bb, x_ir = x_bb.bfloat16(), x_ir.bfloat16()
 
         x1, x2, x3, x4 = self.forward_enc(x_bb)
 

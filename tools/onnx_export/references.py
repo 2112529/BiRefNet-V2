@@ -4,7 +4,7 @@
 
 Writes <cache>/inputs_<W>x<H>/<i>.npy (preprocessed float32 inputs, shared by all models of that size) and
 <cache>/<model>/fp32/<i>.npy, <cache>/<model>/bf16/<i>.npy (logit maps): fp32 = the float32 forward on the GPU with
-TF32 off; bf16 = the official forward (bfloat16 autocast on the GPU), i.e. what the PyTorch users of the model get.
+TF32 off; bf16 = the official forward of the model as loaded (bfloat16 autocast on the GPU).
 """
 import argparse
 import os
