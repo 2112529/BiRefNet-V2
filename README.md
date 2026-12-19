@@ -44,6 +44,8 @@
   <sub>Two images of <a href="https://xuebinqin.github.io/dis/index.html">DIS-TE4</a>. The sliding line reveals the mask predicted by BiRefNet-V2, and then the foreground extracted with it.</sub>
 </p>
 
+> **S+ video experiments in this fork** · [Video training, inference, evaluation and memory ablations](docs/SPLUS_VIDEO.md) · [Dual-head image baseline](docs/SPLUS_MATTING.md)
+
 This repo is the official implementation of "**BiRefNet-V2: Rethinking Bilateral Reference for High-Resolution Dichotomous Image Segmentation**" ([___arXiv 2026___](https://arxiv.org/pdf/2611.11272)).
 
 BiRefNet-V2 is the successor of [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (___CAAI AIR 2024___). It keeps the bilateral-reference idea and rebuilds how the two references work: the inward reference now preserves locality and is gated by semantics, the outward reference learns its own boundary stream, and the whole framework is modernized around a mostly-frozen [DINOv3](https://github.com/facebookresearch/dinov3) backbone. The result is state-of-the-art performance on DIS5K, high-resolution salient object detection (HRSOD) and camouflaged object detection (COD) across all 13 evaluation sets, with **50 training epochs instead of 600**.
