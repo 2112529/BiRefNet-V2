@@ -139,7 +139,8 @@ class Decoder(nn.Module):
         )
 
 
-    def forward(self, features, or_ctx=None, *, return_heads=False, original=None, seg_only=False):
+    def forward(self, features, or_ctx=None, *, return_heads=False, original=None, seg_only=False,
+                object_bias=None, temporal=None):
         x, x1, x2, x3, x4 = features
         collected_or_auxes = [] if self.or_module is not None else None
 
@@ -160,6 +161,9 @@ class Decoder(nn.Module):
             if prev_output is not None:
                 upsampled = F.interpolate(prev_output, size=curr_feat.shape[2:], mode='bilinear', align_corners=True)
                 curr_feat = upsampled + curr_feat
+
+            if stage_idx == 1 and object_bias is not None:
+                curr_feat = curr_feat + object_bias
 
             if self.config.dec_ipt and str(stage_idx) in self.inward_refs:
                 patches_batch = image2patches(x, patch_ref=curr_feat, transformation=self.ipt_transformation, overlap=self.overlap) if self.split else x
@@ -195,6 +199,9 @@ class Decoder(nn.Module):
             curr_feat = torch.cat((curr_feat, inward_ref), 1)
 
         shallow = self.decoder_blocks[3](curr_feat)
+        if temporal is not None:
+            module, previous, prior = temporal
+            shallow, detail, change = module(shallow, previous, prior)
 
         curr_output = F.interpolate(shallow, size=x.shape[2:], mode='bilinear', align_corners=True)
 
@@ -212,6 +219,8 @@ class Decoder(nn.Module):
 
         if return_heads:
             result = {'seg': p1_out}
+            if temporal is not None:
+                result.update(detail=detail, change=change)
             if self.alpha_head is not None and not seg_only:
                 coarse = self.alpha_head(curr_output)
                 result['coarse_alpha'] = coarse

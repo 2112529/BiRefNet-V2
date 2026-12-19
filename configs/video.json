@@ -1,0 +1,12 @@
+{
+  "image": {"size": 512, "dual_head": true, "hr_refine": true, "detail_size": 512},
+  "object_memory": {
+    "enabled": true, "dim": 64, "recent_slots": 2, "negative_slots": 2,
+    "write_interval": 4, "adaptive_write": true, "min_similarity": 0.35,
+    "min_margin": 0.05, "min_visibility": 0.5, "suppress_absent": false
+  },
+  "temporal_memory": {
+    "enabled": true, "dim": 16, "motion_alignment": true, "adaptive_fusion": true,
+    "sparse_fraction": 0.125, "max_displacement": 8
+  }
+}
